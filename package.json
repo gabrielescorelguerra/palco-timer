@@ -1,0 +1,56 @@
+{
+  "name": "palco-timer",
+  "version": "1.0.0",
+  "description": "Timer de palco para cultos",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac",
+    "dist:linux": "electron-builder --linux"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gabrielescorelguerra/palco-timer.git"
+  },
+  "keywords": [],
+  "author": "Verbo da Vida",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/gabrielescorelguerra/palco-timer/issues"
+  },
+  "homepage": "https://github.com/gabrielescorelguerra/palco-timer#readme",
+  "devDependencies": {
+    "electron": "^45.3.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "br.com.verbodavida.palcotimer",
+    "productName": "Palco Timer",
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "buildResources": "build"
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "build/icon.png"
+    },
+    "mac": {
+      "target": "dmg",
+      "icon": "build/icon.png",
+      "category": "public.app-category.productivity"
+    },
+    "linux": {
+      "target": "AppImage",
+      "icon": "build/icon.png",
+      "category": "Utility"
+    }
+  }
+}
