@@ -7,7 +7,7 @@ function h(tag, attrs, ...kids) {
   for (const [k, v] of Object.entries(attrs || {})) {
     if (v == null || v === false) continue;
     if (k === 'class') el.className = v;
-    else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+    else if (k === 'style' && typeof v === 'object') { for (const [sk, sv] of Object.entries(v)) sk.startsWith('--') ? el.style.setProperty(sk, sv) : (el.style[sk] = sv); }
     else if (k === 'dataset') Object.assign(el.dataset, v);
     else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
     else if (k in el && k !== 'list') el[k] = v;
@@ -20,11 +20,13 @@ function h(tag, attrs, ...kids) {
 const uid = () => Math.random().toString(16).slice(2, 12);
 const KIND_COLORS = { Louvor: '#7c8cff', Oração: '#5ad1c0', Avisos: '#ffc94d', Oferta: '#6ee787', Palavra: '#ff8a5c', Ceia: '#d18cff', Vídeo: '#5cc8ff', Outro: '#9aa0c8' };
 const kindColor = (k) => KIND_COLORS[k] || '#9aa0c8';
+const itemColor = (it) => (it && (it.color || kindColor(it.kind))) || '#7c8cff';
+const UI_THEMES = [['noturno', 'Noturno (azul)'], ['grafite', 'Grafite (cinza escuro)'], ['preto', 'Preto (OLED)'], ['verbo', 'Verbo da Vida (roxo)'], ['claro', 'Claro'], ['claro-quente', 'Claro quente']];
 
 const App = {
   D: null, presets: [], kinds: {}, version: '',
   rt: { index: 0, running: false, anchor: 0, elapsedBase: 0, adj: 0, message: null },
-  tab: 'culto', liveStage: null, timerOpen: false,
+  tab: 'operar', liveStage: null, timerOpen: false,
 
   svc() { return this.D.services.find((s) => s.id === this.D.currentServiceId) || this.D.services[0]; },
   theme(id) { return this.D.themes.find((t) => t.id === (id || this.svc().themeId)) || this.D.themes[0]; },
@@ -38,6 +40,7 @@ const App = {
     const r = await api.load();
     Object.assign(this, { D: r.data, presets: r.presets, kinds: r.kinds, version: r.version });
     this.normalize();
+    this.applyUi();
     this.liveStage = Stage.create($('#live-stage'));
     $$('.tab').forEach((b) => b.addEventListener('click', () => this.setTab(b.dataset.tab)));
     this.bindHeader();
@@ -51,7 +54,15 @@ const App = {
     document.fonts.ready.then(() => this.liveStage.refit());
   },
 
+  applyUi() {
+    const sel = $('#ui-theme');
+    document.documentElement.dataset.ui = this.D.ui;
+    sel.replaceChildren(...UI_THEMES.map(([v, n]) => h('option', { value: v, selected: v === this.D.ui }, n)));
+    sel.onchange = () => { this.D.ui = sel.value; document.documentElement.dataset.ui = this.D.ui; this.save(); };
+  },
+
   normalize() {
+    if (!UI_THEMES.some(([v]) => v === this.D.ui)) this.D.ui = 'noturno';
     const D = this.D;
     D.messages ||= ['Falta 1 minuto', 'Encerrar', 'Acelerar'];
     if (!D.themes.length) D.themes = this.presets;
@@ -63,9 +74,9 @@ const App = {
   setTab(t) {
     this.tab = t;
     $$('.tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
-    $('#tab-culto').hidden = t !== 'culto';
-    $('#tab-temas').hidden = t !== 'temas';
-    if (t === 'temas') Editor.show(); else { this.renderCultoTheme(); this.liveStage.refit(); }
+    for (const n of ['operar', 'editar', 'temas']) $('#tab-' + n).hidden = n !== t;
+    if (t === 'temas') Editor.show();
+    else { this.renderCultoTheme(); this.renderOperar(); this.liveStage.refit(); }
   },
 
   // ---------- janela do timer ----------
@@ -108,7 +119,7 @@ const App = {
     return {
       theme: this.theme(), serviceName: this.svc().name,
       index: r.index, total: items.length,
-      item: it ? { title: it.title, kind: it.kind, note: it.note } : null,
+      item: it ? { title: it.title, kind: it.kind, note: it.note, color: itemColor(it) } : null,
       next: items[r.index + 1] ? { title: items[r.index + 1].title, kind: items[r.index + 1].kind } : null,
       running: r.running, anchor: r.anchor, elapsedBase: r.elapsedBase, durationMs: this.durMs(r.index),
       afterMs: items.slice(r.index + 1).reduce((a, x) => a + (+x.minutes || 0) * 60000, 0),
@@ -120,7 +131,7 @@ const App = {
     this.liveStage.setTheme(s.theme); this.liveStage.setSnap(s);
     Editor.liveSnap = s;
     if (this.timerOpen) api.push(JSON.parse(JSON.stringify(s)));
-    this.tickReadout(); this.renderNow();
+    this.tickReadout(); this.renderNow(); this.renderOperar();
   },
 
   tickReadout() {
@@ -132,7 +143,7 @@ const App = {
   onKey(e) {
     const t = e.target;
     if (/INPUT|TEXTAREA|SELECT/.test(t.tagName) && !(e.key === 'Escape')) return;
-    if (this.tab !== 'culto') return;
+    if (this.tab !== 'operar') return;
     const k = e.key;
     if (k === ' ') { e.preventDefault(); this.play(); }
     else if (k === 'ArrowRight' || k === 'PageDown') this.goto(this.rt.index + 1);
@@ -144,7 +155,7 @@ const App = {
   },
 
   // ---------- render do culto ----------
-  renderAll() { this.renderServices(); this.renderHead(); this.renderItems(); this.renderChips(); this.renderTransport(); this.renderCultoTheme(); this.publish(); },
+  renderAll() { this.renderServices(); this.renderHead(); this.renderItems(); this.renderChips(); this.renderMsgEdit(); this.renderTransport(); this.renderCultoTheme(); this.publish(); },
 
   renderServices() {
     const list = $('#svc-list');
@@ -204,6 +215,8 @@ const App = {
       delete o.palcoTimer; o.id = uid(); o.items.forEach((x) => (x.id = uid())); o.themeId = this.svc().themeId;
       this.D.services.push(o); this.selectService(o.id); this.toast('Culto importado');
     };
+    $('#op-svc').onchange = (e) => this.selectService(e.target.value);
+    $('#msg-add').onclick = () => { this.D.messages.push(''); this.renderMsgEdit(); const ins = $$('#msg-edit input'); ins[ins.length - 1].focus(); };
     $('#b-play').onclick = () => this.play();
     $('#b-next').onclick = () => this.goto(this.rt.index + 1);
     $('#b-prev').onclick = () => this.goto(this.rt.index - 1);
@@ -218,7 +231,7 @@ const App = {
   },
 
   addItem(kind, minutes) {
-    this.items().push({ id: uid(), kind, title: kind === 'Outro' ? '' : kind, minutes, note: '' });
+    this.items().push({ id: uid(), kind, title: kind === 'Outro' ? '' : kind, minutes, note: '', color: kindColor(kind) });
     this.save(); this.renderItems(); this.renderTotals(); this.renderServices(); this.publish();
     const inputs = $$('#items .item .ti'); inputs[inputs.length - 1]?.focus();
   },
@@ -230,8 +243,9 @@ const App = {
       const row = h('div', { class: 'item' + (i === this.rt.index ? ' cur' : ''), draggable: false },
         h('span', { class: 'grip', title: 'Arraste para reordenar', onmousedown: () => (row.draggable = true) }, '⠿'),
         h('button', { class: 'go', title: 'Ir para este item', onclick: () => this.goto(i) }, i === this.rt.index ? '▶ ' : '', h('small', {}, plannedAt(s, i))),
-        h('select', { onchange: (e) => { it.kind = e.target.value; this.save(); this.publish(); this.renderItems(); } },
+        h('select', { onchange: (e) => { if (!it.color || it.color === kindColor(it.kind)) it.color = kindColor(e.target.value); it.kind = e.target.value; this.save(); this.publish(); this.renderItems(); } },
           ...[...new Set([...kinds, it.kind].filter(Boolean))].map((k) => h('option', { value: k, selected: k === it.kind }, k))),
+        h('input', { type: 'color', title: 'Cor deste momento', value: itemColor(it), oninput: (e) => { it.color = e.target.value; this.save(); this.publish(); } }),
         h('input', { class: 'ti', value: it.title, placeholder: 'Título (aparece no timer)', oninput: (e) => { it.title = e.target.value; this.save(); this.publish(); } }),
         h('div', { class: 'mins' }, h('input', { type: 'number', min: 0, step: 0.5, value: it.minutes, oninput: (e) => { it.minutes = parseFloat(e.target.value) || 0; this.save(); this.renderTotals(); this.publish(); } })),
         h('input', { value: it.note || '', placeholder: 'Anotação (opcional)', oninput: (e) => { it.note = e.target.value; this.save(); this.publish(); } }),
@@ -249,12 +263,33 @@ const App = {
       });
       return row;
     });
-    box.replaceChildren(...(items.length ? [h('div', { class: 'items-h' }, h('span'), h('span', {}, 'Horário'), h('span', {}, 'Tipo'), h('span', {}, 'Título'), h('span', {}, 'Duração'), h('span', {}, 'Anotação'), h('span'))] : [h('p', { class: 'muted' }, 'Culto vazio — adicione itens abaixo.')]), ...rows);
+    box.replaceChildren(...(items.length ? [h('div', { class: 'items-h' }, h('span'), h('span', {}, 'Horário'), h('span', {}, 'Tipo'), h('span', {}, 'Cor'), h('span', {}, 'Título'), h('span', {}, 'Duração'), h('span', {}, 'Anotação'), h('span'))] : [h('p', { class: 'muted' }, 'Culto vazio — adicione itens abaixo.')]), ...rows);
+  },
+
+  renderOperar() {
+    const sel = $('#op-svc');
+    sel.replaceChildren(...this.D.services.map((x) => h('option', { value: x.id, selected: x.id === this.svc().id }, x.name || '(sem nome)')));
+    const svc = this.svc(), items = svc.items, tot = items.reduce((a, x) => a + (+x.minutes || 0), 0);
+    $('#op-total').textContent = items.length ? `${items.length} momentos · ${fmtMin(tot)}` : '';
+    const bar = h('div', { class: 'op-total-bar' }, ...items.map((it, i) => h('i', { title: it.title, style: { width: ((+it.minutes || 0) / (tot || 1)) * 100 + '%', background: itemColor(it), opacity: i < this.rt.index ? 0.3 : 0.9 } })));
+    const cards = items.map((it, i) => h('div', { class: 'card' + (i === this.rt.index ? ' cur' : '') + (i < this.rt.index ? ' done' : ''), style: { '--mc': itemColor(it) }, onclick: () => (i !== this.rt.index ? this.goto(i) : this.play()) },
+      h('span', { class: 'c-time' }, plannedAt(svc, i)),
+      h('div', { class: 'c-main' }, h('div', { class: 'c-kind' }, it.kind), h('div', { class: 'c-title' }, it.title || it.kind), it.note ? h('div', { class: 'c-note' }, it.note) : null),
+      h('span', { class: 'c-dur' }, fmtMin(+it.minutes || 0).replace(' min', '′'))));
+    $('#op-items').replaceChildren(...(items.length ? [bar, ...cards] : [h('p', { class: 'muted' }, 'Culto vazio — adicione itens na aba Editar culto.')]));
+  },
+
+  renderMsgEdit() {
+    const box = $('#msg-edit'), list = this.D.messages;
+    box.replaceChildren(...list.map((m, i) => h('div', { class: 'm' },
+      h('input', { value: m, placeholder: 'Texto do aviso', oninput: (e) => { list[i] = e.target.value; this.save(); this.renderChips(); } }),
+      h('button', { title: 'Subir', onclick: () => { if (i > 0) { [list[i - 1], list[i]] = [list[i], list[i - 1]]; this.save(); this.renderMsgEdit(); this.renderChips(); } } }, '▲'),
+      h('button', { class: 'danger', title: 'Apagar', onclick: () => { list.splice(i, 1); this.save(); this.renderMsgEdit(); this.renderChips(); } }, '✕'))));
   },
 
   renderChips() {
     const wrap = $('#msg-chips'); const cur = this.rt.message?.text;
-    wrap.replaceChildren(...this.D.messages.map((m) => h('button', { class: m === cur ? 'on' : '', onclick: () => this.setMessage(m === cur ? '' : m) }, m)));
+    wrap.replaceChildren(...this.D.messages.filter((m) => m.trim()).map((m) => h('button', { class: m === cur ? 'on' : '', onclick: () => this.setMessage(m === cur ? '' : m) }, m)));
   },
   renderTransport() {
     $('#b-play').textContent = this.rt.running ? '⏸ Pausar' : (this.elapsed() > 0 ? '▶ Continuar' : '▶ Iniciar');

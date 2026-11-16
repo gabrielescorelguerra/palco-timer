@@ -95,7 +95,7 @@ const Editor = {
       const dur = 600000, rem = { ok: 272000, warn: 45000, over: -12000 }[this.mode];
       s = {
         theme: this.T(), serviceName: svc.name, index: 0, total: svc.items.length || 1,
-        item: { title: it?.title || SAMPLE_TEXT.title, kind: it?.kind || SAMPLE_TEXT.kind, note: '' },
+        item: { title: it?.title || SAMPLE_TEXT.title, kind: it?.kind || SAMPLE_TEXT.kind, note: '', color: itemColor(it || { kind: 'Louvor' }) },
         next: { title: svc.items[1]?.title || SAMPLE_TEXT.next, kind: '' },
         running: false, anchor: 0, elapsedBase: dur - rem, durationMs: dur, afterMs: 3600000,
       };
@@ -261,9 +261,11 @@ const Editor = {
         out.push(F.range(c, 'spacing', 'Espaçamento letras', 0, 30, done));
         out.push(h('div', { class: 'grp' }, F.color(c, 'bgColor', 'Fundo do texto (faixa)', redo, true),
           h('div', { class: 'grid2' }, F.num(c, 'radius', 'Arredond.', { min: 0 }, done), F.num(c, 'padX', 'Margem lat.', { min: 0 }, done))));
+        out.push(F.chk(c, 'itemColor', 'Usar a cor do momento (no lugar da cor acima)', redo));
         out.push(F.chk(c, 'hideEmpty', 'Ocultar se alguma variável estiver vazia', redo));
       } else {
         out.push(F.chk(c, 'stateColors', 'Mudar de cor em atenção/estouro', redo));
+        out.push(F.chk(c, 'itemColor', 'Usar a cor do momento', redo));
         out.push(F.chk(c, 'blink', 'Piscar quando estourar', redo));
       }
     }
@@ -271,6 +273,7 @@ const Editor = {
       out.push(h('div', { class: 'grid2' }, F.color(c, 'color', 'Cor da barra', done), F.color(c, 'track', 'Cor do fundo', done)));
       out.push(F.select(c, 'mode', 'Mostrar', [['remaining', 'Tempo restante (esvazia)'], ['elapsed', 'Tempo decorrido (enche)']], done));
       out.push(F.chk(c, 'stateColors', 'Mudar de cor em atenção/estouro', redo));
+      out.push(F.chk(c, 'itemColor', 'Usar a cor do momento', redo));
       out.push(F.num(c, 'radius', 'Arredondamento (100 = pílula)', { min: 0, max: 100 }, done));
     }
     if (c.type === 'image') {
@@ -284,6 +287,7 @@ const Editor = {
     if (c.type === 'shape') {
       out.push(h('div', { class: 'grid2' }, F.color(c, 'color', 'Cor', done), F.color(c, 'borderColor', 'Cor da borda', done)));
       out.push(h('div', { class: 'grid2' }, F.num(c, 'radius', 'Arredondamento', { min: 0 }, done), F.num(c, 'borderWidth', 'Borda', { min: 0 }, done)));
+      out.push(F.chk(c, 'itemColor', 'Usar a cor do momento', redo));
     }
     out.push(h('div', { class: 'grp' },
       F.range(c, 'opacity', 'Opacidade %', 0, 100, done),
@@ -299,6 +303,7 @@ const Editor = {
     out.push(F.text(T, 'name', 'Nome do tema', () => { App.save(); this.renderThemes(); App.renderCultoTheme(); }));
     out.push(h('div', { class: 'grp' }, h('h3', {}, 'Fundo'),
       F.chk(b, 'gradient', 'Usar degradê', redo),
+      F.chk(T, 'bgItem', 'Brilho de fundo com a cor do momento', done),
       h('div', { class: 'grid2' }, F.color(b, 'color', b.gradient ? 'Cor 1' : 'Cor', done), b.gradient ? F.color(b, 'color2', 'Cor 2', done) : h('span')),
       b.gradient ? F.range(b, 'angle', 'Ângulo', 0, 360, done) : null,
       h('div', { class: 'imgprev', style: { backgroundImage: b.image ? `url("${b.image}")` : 'none' } }),

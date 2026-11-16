@@ -58,11 +58,11 @@
 
   function create(root, opts = {}) {
     root.classList.add('stage');
-    root.innerHTML = '<div class="st-bg"></div><div class="st-img"></div><div class="st-dim"></div><div class="st-tint"></div><div class="st-comps"></div>';
+    root.innerHTML = '<div class="st-bg"></div><div class="st-img"></div><div class="st-dim"></div><div class="st-moment"></div><div class="st-tint"></div><div class="st-comps"></div>';
     const q = (c) => root.querySelector(c);
-    const bgEl = q('.st-bg'), imgEl = q('.st-img'), dimEl = q('.st-dim'), tintEl = q('.st-tint'), compsEl = q('.st-comps');
+    const bgEl = q('.st-bg'), imgEl = q('.st-img'), dimEl = q('.st-dim'), momEl = q('.st-moment'), tintEl = q('.st-tint'), compsEl = q('.st-comps');
     const entries = new Map();
-    let theme = null, snap = null, raf = 0, dead = false;
+    let theme = null, snap = null, raf = 0, dead = false, mkeyState = null;
 
     const u = () => root.clientHeight / 1080;
     const resize = () => { root.style.setProperty('--u', u() + 'px'); entries.forEach((e) => (e.fitKey = null)); };
@@ -173,6 +173,9 @@
       const pulse = Math.floor(now / 500) % 2 === 0;
       const stateColor = (def) => (c.state === 'over' ? theme.overColor : c.state === 'warn' ? theme.warnColor : def);
 
+      const mc = snap && snap.item && snap.item.color;
+      const mkey = theme.bgItem && mc ? mc : '';
+      if (mkeyState !== mkey) { mkeyState = mkey; momEl.style.background = mkey ? `radial-gradient(ellipse 90% 70% at 50% 105%, ${mkey}, transparent 75%)` : 'none'; momEl.style.opacity = mkey ? 0.5 : 0; }
       tintEl.style.opacity = theme.tint && c.state === 'over' ? (pulse ? 0.38 : 0.18) : 0;
 
       entries.forEach((en) => {
@@ -196,7 +199,8 @@
         if (!visible && !opts.editor) return;
 
         if (cp.type === 'text' || cp.type === 'timer') {
-          const col = cp.type === 'timer' && cp.stateColors ? stateColor(cp.color) : cp.color;
+          const base = cp.itemColor && mc ? mc : cp.color;
+          const col = cp.type === 'timer' && cp.stateColors ? stateColor(base) : base;
           if (last.col !== col) { en.inner.style.color = col; last.col = col; }
           if (last.str !== str) {
             en.inner.textContent = str; last.str = str;
@@ -206,9 +210,13 @@
             const pad = parseFloat(getComputedStyle(el).paddingLeft) * 2 || 0;
             fit(en, str, Math.max(10, el.clientWidth - pad), el.clientHeight);
           }
+        } else if (cp.type === 'shape') {
+          const col = cp.itemColor && mc ? mc : cp.color;
+          if (last.col !== col) { el.style.background = col; last.col = col; }
         } else if (cp.type === 'progress') {
           const p = cp.mode === 'elapsed' ? c.pct : 1 - c.pct;
-          const col = cp.stateColors ? stateColor(cp.color) : cp.color;
+          const base = cp.itemColor && mc ? mc : cp.color;
+          const col = cp.stateColors ? stateColor(base) : base;
           const key = p + col;
           if (last.key !== key) { en.inner.style.cssText = `width:${p * 100}%;height:100%;background:${col};border-radius:inherit`; last.key = key; }
         }

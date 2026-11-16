@@ -11,40 +11,23 @@
 <header>
   <div class="brand"><img src="assets/logo.png" alt=""><b>Palco Timer</b></div>
   <nav>
-    <button class="tab on" data-tab="culto">Culto</button>
-    <button class="tab" data-tab="temas">Temas</button>
+    <button class="tab on" data-tab="operar">▶ Operar</button>
+    <button class="tab" data-tab="editar">✎ Editar culto</button>
+    <button class="tab" data-tab="temas">🎨 Temas do timer</button>
   </nav>
   <div class="spacer"></div>
   <span id="timer-status" class="muted"></span>
+  <select id="ui-theme" title="Aparência do aplicativo"></select>
   <select id="display-pick" title="Enviar o timer para uma tela"></select>
   <button id="btn-full" class="ghost" title="Tela cheia (F11 na janela do timer)">⛶ Tela cheia</button>
   <button id="btn-open" class="primary">Abrir timer ↗</button>
 </header>
 
-<!-- ============ CULTO ============ -->
-<main id="tab-culto" class="tabpane">
-  <aside class="side">
-    <div class="side-h"><b>Cultos</b><button id="svc-new" class="mini primary">+ Novo</button></div>
-    <div id="svc-list" class="list"></div>
-    <div class="side-f">
-      <button id="svc-dup" class="mini">Duplicar</button>
-      <button id="svc-exp" class="mini">Exportar</button>
-      <button id="svc-imp" class="mini">Importar</button>
-      <button id="svc-del" class="mini danger">Excluir</button>
-    </div>
-  </aside>
-
-  <section class="center">
-    <div class="svc-head">
-      <label class="grow">Nome do culto<input id="svc-name"></label>
-      <label>Início<input id="svc-start" type="time"></label>
-      <label>Tema<select id="svc-theme"></select></label>
-      <div class="totals"><span class="muted">Duração total</span><b id="svc-total">0 min</b><span class="muted" id="svc-end"></span></div>
-    </div>
-    <div id="items" class="items"></div>
-    <div class="adders" id="adders"></div>
+<main id="tab-operar" class="tabpane">
+  <section class="op-list">
+    <div class="op-head"><select id="op-svc"></select><span class="muted" id="op-total"></span></div>
+    <div id="op-items" class="op-items"></div>
   </section>
-
   <section class="live">
     <div class="preview"><div id="live-stage"></div></div>
     <div class="nowbox">
@@ -69,6 +52,38 @@
       <div class="msg-in"><input id="msg-text" placeholder="Digite e tecle Enter…"><button id="msg-send">Enviar</button><button id="msg-clear" class="ghost">Limpar</button></div>
     </div>
     <div class="muted keys">Atalhos: <kbd>Espaço</kbd> iniciar/pausar · <kbd>←</kbd><kbd>→</kbd> item · <kbd>R</kbd> reiniciar · <kbd>↑</kbd><kbd>↓</kbd> ±1 min · <kbd>Esc</kbd> limpar mensagem</div>
+  </section>
+</main>
+
+<!-- ============ EDITAR ============ -->
+<main id="tab-editar" class="tabpane" hidden>
+  <aside class="side">
+    <div class="side-h"><b>Cultos</b><button id="svc-new" class="mini primary">+ Novo</button></div>
+    <div id="svc-list" class="list"></div>
+    <div class="side-f">
+      <button id="svc-dup" class="mini">Duplicar</button>
+      <button id="svc-exp" class="mini">Exportar</button>
+      <button id="svc-imp" class="mini">Importar</button>
+      <button id="svc-del" class="mini danger">Excluir</button>
+    </div>
+  </aside>
+
+  <section class="center">
+    <div class="svc-head">
+      <label class="grow">Nome do culto<input id="svc-name"></label>
+      <label>Início<input id="svc-start" type="time"></label>
+      <label>Tema<select id="svc-theme"></select></label>
+      <div class="totals"><span class="muted">Duração total</span><b id="svc-total">0 min</b><span class="muted" id="svc-end"></span></div>
+    </div>
+    <div id="items" class="items"></div>
+    <div class="adders" id="adders"></div>
+  </section>
+
+  <section class="live avisos">
+    <h3>Avisos para o palco</h3>
+    <p class="muted">Mensagens prontas que você envia ao timer com um clique na tela <b>Operar</b>. Edite, apague ou crie as suas.</p>
+    <div id="msg-edit" class="msg-edit"></div>
+    <button id="msg-add">+ Novo aviso</button>
   </section>
 </main>
 
