@@ -1,25 +1,56 @@
 # Palco Timer
 
-Timer de palco para cultos — uma alternativa simples ao OnTime. App de desktop (Electron): sem site, sem `localhost`.
+Timer de palco para cultos, feito para ser mais simples que o OnTime. É um app de desktop (Electron) e não depende de navegador, servidor nem internet.
 
-- **Cultos** com itens (Louvor 15 min, Palavra 40 min…), horário previsto de cada item e fim estimado.
-- **Janela do timer** separada: clique em *Abrir timer*, arraste para o monitor/TV do palco e dê duplo clique (ou F11) para tela cheia. Clique direito: sempre por cima / enviar para outra tela.
-- **Controle**: iniciar/pausar, próximo/anterior, reiniciar, ±1/5 min, **mensagens para o palco** ("Encerrar", "Falta 1 minuto"…).
-- **Temas editáveis** por interface (arrastar e redimensionar): timer, textos com variáveis (`{{title}}`, `{{next}}`, `{{clock}}`, `{{message}}`, `{{end}}`…), barra de progresso, imagens, formas, imagem/degradê de fundo, cores de atenção/estouro, piscar ao estourar.
-- Exportar/importar cultos e temas (`.json`). Funciona offline; fontes embutidas.
+- **Operar**: o roteiro do culto aparece como lista clicável e mostra o progresso ao vivo do momento atual. Dá para iniciar, pausar, avançar e ajustar ±1/5 min. Os avisos ao palco ("Encerrar", "Falta 1 minuto"…) saem com um clique. O app mostra a previsão de término e quanto o culto está adiantado ou atrasado.
+- **Culto**: aqui se monta o roteiro, com tipo, cor, título, duração e anotação de cada momento. Também ficam aqui os horários previstos, a lista de avisos prontos e o import/export de cultos. Editar um culto não mexe no que está em operação.
+- **Temas do palco**: editor visual onde você arrasta e redimensiona timer, textos com variáveis (`{{title}}`, `{{next}}`, `{{clock}}`, `{{end}}`, `{{message}}`…), barra de progresso, imagens e formas. O fundo pode ser cor, degradê ou imagem. Há cores de atenção e de estouro, e a cor de cada momento pode ser usada. Temas exportados levam as imagens junto.
+- **Timer do palco**: abre numa janela separada. Arraste-a para o telão e dê duplo clique (ou F11) para tela cheia. O clique direito oferece "sempre por cima" e "enviar para a tela".
 
-Atalhos: `Espaço` iniciar/pausar · `←` `→` item · `R` reiniciar · `↑` `↓` ±1 min · `Esc` limpa mensagem.
+Atalhos na tela Operar: `Espaço` inicia/pausa · `←` `→` trocam de momento · `R` recomeça o momento · `↑` `↓` ajustam ±1 min · `Esc` tira o aviso do palco.
 
-## Rodar
+## Uso
+
 ```bash
 npm install
 npm start
 ```
 
-## Gerar instalador
-```bash
-npm run dist        # gera em dist/ para o sistema atual
-```
-Ou rode o workflow **Gerar instaladores** no GitHub (aba Actions) para obter Windows, macOS e Linux.
+Instaladores: `npm run dist` (sistema atual) ou o workflow **Gerar instaladores** no GitHub Actions (Windows, macOS e Linux).
 
-Dados ficam na pasta do usuário do app (`palco-data.json`; imagens importadas em `media/`).
+## Desenvolvimento
+
+```bash
+npm test        # testes das regras de dados e de tempo (node:test, sem dependências)
+```
+
+### Estrutura
+
+```
+src/
+  shared/          regras puras, usadas pelo processo principal, pelas páginas e pelos testes
+    model.js       forma dos dados: catálogos, valores padrão e normalize*() (validação)
+    timing.js      formatação, estados do timer e o "run" (culto em andamento) como funções puras
+  main/            processo principal (Node)
+    main.js        janelas, menus nativos, IPC (com validação de origem e argumentos)
+    store.js       persistência em disco, imagens e import/export
+    preload.js     API mínima exposta às páginas (contextIsolation + sandbox)
+  renderer/        páginas
+    control.html   janela de controle; app.js (núcleo, eventos 'data'/'run'/'view'),
+                   operate.js, service-editor.js, theme-editor.js, dom.js (h(), ícones, avisos)
+    timer.html     janela do palco (timer.js)
+    stage.js       desenha um tema a partir de um snapshot (palco, preview e editor)
+test/              testes de model e timing
+```
+
+### Decisões
+
+- **Dados confiáveis por construção.** Tudo que entra (arquivo salvo, JSON importado, o próprio renderer) passa por `Model.normalize*()`: cores, números, enums e URLs de imagem são validados, e itens inválidos são descartados. URLs de rede em imagens são recusadas.
+- **Gravação segura.** A escrita é atômica (arquivo temporário + rename) e o processo principal agrupa as gravações e as conclui ao fechar o app. A versão anterior fica em `palco-data.bak.json`. Um arquivo ilegível nunca é sobrescrito: ele é renomeado e o usuário é avisado. Só uma instância do app roda por vez.
+- **O culto em andamento sobrevive a um fechamento acidental.** O estado é salvo com horários absolutos e é retomado ao reabrir (até 12 h). O momento atual é referenciado pelo *id*, então reordenar ou excluir itens não troca o momento no ar.
+- **O palco se desenha sozinho.** A janela de controle envia um snapshot só quando algo muda, e o palco calcula o tempo pelo relógio. Não há mensagens a cada segundo e nada atrasa se a janela de controle estiver ocupada.
+- **Sem framework e sem dependências de runtime.** A interface é pequena, e DOM direto com um helper `h()` mantém o app leve e fácil de ler. As fontes estão embutidas (funciona offline).
+
+### Dados do usuário
+
+Ficam na pasta de dados do app (`%APPDATA%/palco-timer` no Windows, `~/Library/Application Support/palco-timer` no macOS): `palco-data.json`, `palco-data.bak.json`, a posição da janela do palco e as imagens importadas em `media/`. Imagens que deixam de ser usadas não são apagadas automaticamente.

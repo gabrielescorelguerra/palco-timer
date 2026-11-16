@@ -2,9 +2,10 @@
   "name": "palco-timer",
   "version": "1.0.0",
   "description": "Timer de palco para cultos",
-  "main": "src/main.js",
+  "main": "src/main/main.js",
   "scripts": {
     "start": "electron .",
+    "test": "node --test",
     "dist": "electron-builder",
     "dist:win": "electron-builder --win",
     "dist:mac": "electron-builder --mac",
@@ -52,5 +53,8 @@
       "icon": "build/icon.png",
       "category": "Utility"
     }
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

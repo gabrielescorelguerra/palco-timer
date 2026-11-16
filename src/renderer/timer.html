@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' file: data:; font-src 'self'">
+<title>Palco Timer — Palco</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="stage.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  #stage { position: fixed; inset: 0; }
+  body.idle { cursor: none; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script src="../shared/timing.js"></script>
+<script src="stage.js"></script>
+<script src="timer.js"></script>
+</body>
+</html>
