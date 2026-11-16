@@ -275,7 +275,7 @@
   function defaultData() {
     const themes = themePresets();
     const service = createService('Culto de Domingo', themes[0].id);
-    return { version: SCHEMA_VERSION, ui: 'noturno', themes, services: [service], currentServiceId: service.id, messages: DEFAULT_MESSAGES.slice(), run: null };
+    return { version: SCHEMA_VERSION, ui: 'noturno', tutorialSeen: false, themes, services: [service], currentServiceId: service.id, messages: DEFAULT_MESSAGES.slice(), run: null };
   }
 
   function normalizeData(raw) {
@@ -297,6 +297,7 @@
     return {
       version: SCHEMA_VERSION,
       ui: oneOf(raw.ui, UI_THEMES.map((u) => u.id), 'noturno'),
+      tutorialSeen: raw.tutorialSeen === true,
       themes,
       services,
       currentServiceId: services.some((s) => s.id === raw.currentServiceId) ? raw.currentServiceId : services[0].id,

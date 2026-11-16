@@ -88,3 +88,9 @@ test('momentos em espera do culto salvo são validados', () => {
   assert.deepEqual(r.parked, [{ itemId: 'a', elapsedMs: 5000, adjMs: 0 }, { itemId: 'b', elapsedMs: 0, adjMs: 0 }]);
   assert.deepEqual(Model.normalizeRun({}).parked, []);
 });
+
+test('tutorial: começa como não visto e só aceita booleano', () => {
+  assert.equal(Model.defaultData().tutorialSeen, false);
+  assert.equal(Model.normalizeData({ tutorialSeen: true }).tutorialSeen, true);
+  assert.equal(Model.normalizeData({ tutorialSeen: 'sim' }).tutorialSeen, false);
+});

@@ -8,6 +8,8 @@ Timer de palco para cultos, feito para ser mais simples que o OnTime. É um app 
 - **Temas do palco**: editor visual onde você arrasta e redimensiona timer, textos com variáveis (`{{title}}`, `{{next}}`, `{{clock}}`, `{{end}}`, `{{message}}`…), barra de progresso, imagens e formas. O fundo pode ser cor, degradê ou imagem. O relógio com a hora atual (com ou sem segundos) é adicionado em *Adicionar → Relógio*. Há cores de atenção e de estouro, e a cor de cada momento pode ser usada. Temas exportados levam as imagens junto.
 - **Timer do palco**: abre numa janela separada. Arraste-a para o telão e dê duplo clique (ou F11) para tela cheia. Em tela cheia aparece um **X** no canto quando o mouse se mexe, para fechar o timer. O clique direito oferece "sempre por cima" e "enviar para a tela".
 
+**Tutorial guiado:** na primeira abertura (e a qualquer momento pelo botão **?** no topo ou pelo menu *Ajuda*), um passeio de 23 passos destaca cada parte do app nas telas reais, trocando de aba sozinho. Use `→` `←` para navegar e `Esc` para sair. O tutorial não altera nenhum dado. O conteúdo fica em `src/renderer/tutorial.js` (`TOUR_STEPS`); ao criar um recurso novo, acrescente um passo ali.
+
 Atalhos na tela Operar: `Espaço` inicia/pausa · `←` `→` trocam de momento · `R` recomeça o momento · `↑` `↓` ajustam ±1 min · `Esc` tira o aviso do palco.
 
 ## Uso
@@ -38,7 +40,7 @@ src/
     preload.js     API mínima exposta às páginas (contextIsolation + sandbox)
   renderer/        páginas
     control.html   janela de controle; app.js (núcleo, eventos 'data'/'run'/'view'),
-                   operate.js, service-editor.js, theme-editor.js, dom.js (h(), ícones, avisos)
+                   operate.js, service-editor.js, theme-editor.js, tutorial.js, dom.js (h(), ícones, avisos)
     timer.html     janela do palco (timer.js)
     stage.js       desenha um tema a partir de um snapshot (palco, preview e editor)
 test/              testes de model e timing

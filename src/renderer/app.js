@@ -98,7 +98,7 @@ const App = {
 
   // ---------- teclado (tela Operar) ----------
   onKey(e) {
-    if (this.view !== 'operar' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (Tutorial.active || this.view !== 'operar' || e.ctrlKey || e.metaKey || e.altKey) return;
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
     if (typing && e.key !== 'Escape') return;
     const now = Date.now(), svc = this.service(), run = this.run;
@@ -138,6 +138,9 @@ const App = {
     tickClock();
     setInterval(tickClock, 1000);
 
+    $('#btn-tutorial').append(icon('help', 18));
+    $('#btn-tutorial').onclick = () => Tutorial.start();
+    api.ui.onTutorial(() => Tutorial.start());
     $('#btn-appearance').append(icon('palette', 18));
     $('#btn-appearance').onclick = () => this.pickAppearance();
     $$('.tabs [role=tab]').forEach((b) => (b.onclick = () => this.showView(b.dataset.view)));
@@ -153,6 +156,7 @@ const App = {
     this.emit('data');
     this.publish();
     if (fresh && saved.running) toast('O culto em andamento foi retomado de onde parou.');
+    if (!data.tutorialSeen) setTimeout(() => Tutorial.start({ auto: true }), 700);
   },
 };
 

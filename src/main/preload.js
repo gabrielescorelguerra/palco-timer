@@ -35,5 +35,6 @@ contextBridge.exposeInMainWorld('api', {
     menu: (items) => ipcRenderer.invoke('ui:menu', items),
     onNotice: subscribe('app:notice'),
     onError: subscribe('app:error'),
+    onTutorial: subscribe('app:tutorial'),
   },
 });
