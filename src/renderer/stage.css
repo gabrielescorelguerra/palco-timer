@@ -1,14 +1,26 @@
 .stage { position: relative; overflow: hidden; --u: 1px; background: #000; }
 .stage > div { position: absolute; inset: 0; pointer-events: none; }
-.stage .st-tint { opacity: 0; transition: opacity .25s; }
+.stage .st-moment { opacity: 0; transition: opacity .26s ease; }
+.stage .st-tint { opacity: 0; transition: opacity .45s ease-in-out; }
 .stage .cmp { position: absolute; user-select: none; box-sizing: border-box; }
+/* as transições só ligam depois do primeiro desenho, para o palco não "acender" ao abrir */
+.stage.ready .cmp { transition: opacity .32s ease; }
 .stage .cmp-text, .stage .cmp-timer { display: flex; }
-.stage .cmp .inner { display: inline-block; line-height: 1.1; }
+.stage .cmp .inner { display: inline-block; line-height: 1.1; transition: color .4s ease; }
 .stage .cmp-timer .inner { font-variant-numeric: tabular-nums; }
 .stage .cmp-progress { overflow: hidden; }
-.stage .cmp-progress .fill { height: 100%; border-radius: inherit; transition: width .3s linear, background-color .3s; }
+.stage .cmp-progress .fill { height: 100%; border-radius: inherit; transition: width .12s linear, background-color .4s ease; }
 .stage .cmp-image img { display: block; width: 100%; height: 100%; }
 .stage .cmp-image.is-empty { outline: 2px dashed rgba(255, 255, 255, .4); outline-offset: -2px; }
-@keyframes stage-pop { 0% { transform: scale(.85); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
-.stage .cmp.pop { animation: stage-pop .45s ease-out; }
-@media (prefers-reduced-motion: reduce) { .stage .cmp.pop { animation: none; } }
+
+/* aviso novo: sobe e aparece; aviso trocado: um toque; título/tipo de novo momento: desliza para cima */
+@keyframes stage-enter { from { opacity: 0; transform: translateY(calc(var(--u) * 36)) scale(.94); } }
+@keyframes stage-pop { 40% { transform: scale(1.05); } }
+@keyframes stage-swap { from { opacity: 0; transform: translateY(calc(var(--u) * 16)); } }
+.stage .cmp.enter { animation: stage-enter .55s cubic-bezier(.2, .9, .25, 1.1); }
+.stage .cmp.pop { animation: stage-pop .4s cubic-bezier(.3, 0, .3, 1); }
+.stage .cmp.swap { animation: stage-swap .42s cubic-bezier(.2, .8, .2, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .stage .cmp.enter, .stage .cmp.pop, .stage .cmp.swap { animation: none; }
+  .stage .st-tint, .stage .st-moment, .stage.ready .cmp { transition: none; }
+}

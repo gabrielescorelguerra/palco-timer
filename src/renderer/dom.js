@@ -60,6 +60,13 @@ function iconButton(name, label, onclick, cls = 'icon-btn') {
   return h('button', { class: cls, type: 'button', title: label, 'aria-label': label, onclick }, icon(name, 16));
 }
 
+/** Reinicia uma animação CSS (classe) no elemento. */
+function replay(el, cls) {
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+}
+
 /** Mensagem breve no rodapé. kind: 'info' | 'error'. */
 function toast(message, kind = 'info') {
   const el = $('#toast');

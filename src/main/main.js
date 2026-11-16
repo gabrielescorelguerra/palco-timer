@@ -77,7 +77,11 @@ function openStage() {
   secureWindow(stageWin);
   stageWin.setMenuBarVisibility(false);
   stageWin.loadFile(path.join(RENDERER, 'timer.html'));
-  stageWin.webContents.on('did-finish-load', () => lastSnapshot && stageWin.webContents.send('stage:snapshot', lastSnapshot));
+  const sendFullscreen = () => stageWin && !stageWin.isDestroyed() && stageWin.webContents.send('stage:fullscreenState', stageWin.isFullScreen());
+  stageWin.webContents.on('did-finish-load', () => {
+    if (lastSnapshot) stageWin.webContents.send('stage:snapshot', lastSnapshot);
+    sendFullscreen();
+  });
 
   const saveBounds = () => {
     if (!stageWin || stageWin.isFullScreen() || stageWin.isMinimized()) return;
@@ -86,8 +90,7 @@ function openStage() {
   stageWin.on('close', saveBounds);
   stageWin.on('moved', () => { saveBounds(); notifyStatus(); });
   stageWin.on('resized', saveBounds);
-  stageWin.on('enter-full-screen', notifyStatus);
-  stageWin.on('leave-full-screen', notifyStatus);
+  for (const ev of ['enter-full-screen', 'leave-full-screen']) stageWin.on(ev, () => { sendFullscreen(); notifyStatus(); });
   stageWin.on('closed', () => { stageWin = null; notifyStatus(); });
   notifyStatus();
 }
@@ -146,7 +149,9 @@ ipcMain.on('stage:push', (e, snap) => {
 });
 ipcMain.handle('stage:status', () => stageStatus());
 ipcMain.handle('stage:open', () => { openStage(); return stageStatus(); });
-ipcMain.handle('stage:close', () => { if (stageWin) stageWin.close(); });
+ipcMain.handle('stage:close', (e) => {
+  if (stageWin && (fromControl(e) || e.sender === stageWin.webContents)) stageWin.close();
+});
 ipcMain.handle('stage:fullscreen', () => toggleFullscreen());
 ipcMain.handle('stage:sendTo', (_e, id) => { if (Number.isInteger(id)) sendToDisplay(id); });
 ipcMain.on('stage:contextMenu', (e) => { if (stageWin && e.sender === stageWin.webContents) stageContextMenu(); });

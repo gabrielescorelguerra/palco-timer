@@ -109,3 +109,78 @@ test('variáveis de texto e itens vazios', () => {
   assert.equal(T.expandTemplate('{{message}}', vars).empty, true);
   assert.equal(T.expandTemplate('{{inexistente}}', vars).text, '');
 });
+
+// ---------- momento interrompido (ex.: louvor dividido ao meio) ----------
+const MIN = 60000;
+
+test('momento interrompido guarda o tempo usado e continua de onde parou', () => {
+  let r = T.toggleRun(T.initialRun(svc), 0);          // louvor (20 min) começa
+  r = T.gotoItem(r, svc, 2, 12 * MIN);                // aos 12 min sai para a Palavra
+  assert.deepEqual(T.parkedList(r, svc), [{ itemId: 'a', index: 0, remainingMs: 8 * MIN }]);
+  assert.equal(T.elapsedMs(r, 12 * MIN), 0);          // Palavra começa do zero
+  r = T.gotoItem(r, svc, 0, 52 * MIN);                // 40 min depois, volta ao louvor
+  assert.equal(T.remainingMs(r, svc, 52 * MIN), 8 * MIN);
+  assert.equal(r.running, true);
+  assert.deepEqual(T.parkedList(r, svc), []); // a Palavra rodou os 40 min inteiros: concluída, não fica em espera
+});
+
+test('o ajuste de tempo do momento interrompido também é lembrado', () => {
+  let r = T.toggleRun(T.initialRun(svc), 0);
+  r = T.adjustRun(r, svc, 5 * MIN);
+  r = T.gotoItem(r, svc, 1, 10 * MIN);
+  r = T.gotoItem(r, svc, 0, 12 * MIN);
+  assert.equal(T.durationMs(r, svc), 25 * MIN);
+  assert.equal(T.remainingMs(r, svc, 12 * MIN), 15 * MIN);
+});
+
+test('momento concluído ou quase concluído não fica em espera', () => {
+  let r = T.toggleRun(T.initialRun(svc), 0);
+  r = T.gotoItem(r, svc, 1, 20 * MIN - 5000);         // faltavam 5 s
+  assert.deepEqual(T.parkedList(r, svc), []);
+  r = T.gotoItem(r, svc, 0, 30 * MIN);                // revisitar recomeça do zero
+  assert.equal(T.elapsedMs(r, 30 * MIN), 0);
+});
+
+test('momento que nem começou não vai para a espera', () => {
+  const r = T.gotoItem(T.initialRun(svc), svc, 1, 0);
+  assert.deepEqual(r.parked, []);
+});
+
+test('dispensar tira o momento da espera; excluí-lo também', () => {
+  let r = T.toggleRun(T.initialRun(svc), 0);
+  r = T.gotoItem(r, svc, 1, 5 * MIN);
+  assert.equal(T.parkedList(r, svc).length, 1);
+  assert.equal(T.parkedList(T.dropParked(r, 'a'), svc).length, 0);
+  const without = { ...svc, items: svc.items.slice(1) };
+  assert.deepEqual(T.resolveRun(r, without, 0).parked, []);
+});
+
+test('previsão de término inclui o que falta nos momentos em espera', () => {
+  let r = T.toggleRun(T.initialRun(svc), 0);
+  r = T.gotoItem(r, svc, 1, 12 * MIN);                // louvor: faltam 8 min
+  const end = T.forecastEnd(r, svc, 12 * MIN);
+  assert.equal(end, 12 * MIN + 3 * MIN + 40 * MIN + 8 * MIN);
+  assert.equal(T.snapshot(r, svc, theme).afterMs, 40 * MIN + 8 * MIN);
+});
+
+test('run salvo por versão anterior (sem "parked") continua funcionando', () => {
+  const old = { serviceId: 's1', itemId: 'a', index: 0, running: false, anchor: 0, elapsedBase: 0, adjMs: 0, message: null };
+  const r = T.resolveRun(old, svc, 0);
+  assert.deepEqual(T.parkedList(r, svc), []);
+  assert.equal(T.gotoItem(r, svc, 1, 0).itemId, 'b');
+});
+
+test('hora atual com segundos', () => {
+  const s = T.snapshot(T.initialRun(svc), svc, theme);
+  const vars = T.variables(s, T.readSnapshot(s, 0), new Date(2026, 0, 1, 19, 5, 9).getTime());
+  assert.equal(vars.clock, '19:05');
+  assert.equal(vars.clocks, '19:05:09');
+});
+
+test('passar rapidamente por um momento não o deixa em espera', () => {
+  let r = T.toggleRun(T.initialRun(svc), 0);
+  r = T.gotoItem(r, svc, 1, 12 * MIN);                // Oração
+  r = T.gotoItem(r, svc, 0, 12 * MIN + 3000);         // volta ao louvor após 3 s
+  assert.deepEqual(T.parkedList(r, svc), []);
+  assert.equal(T.remainingMs(r, svc, 12 * MIN + 3000), 8 * MIN);
+});

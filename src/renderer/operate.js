@@ -53,6 +53,7 @@ App.views.operate = {
     $('#op-service').replaceChildren(...App.data.services.map((s) => h('option', { value: s.id, selected: s.id === svc.id }, s.name)));
     this.renderTimeline(svc, run);
     this.renderList(svc, run);
+    this.renderParked(svc, run);
     this.renderNow(svc, run);
     this.renderMessages(run);
     this.tick();
@@ -68,6 +69,11 @@ App.views.operate = {
 
   renderList(svc, run) {
     const list = $('#op-list');
+    const parked = new Map(Timing.parkedList(run, svc).map((p) => [p.itemId, p]));
+    // só reconstrói quando algo visível mudou: assim a animação do momento atual toca uma vez por troca
+    const key = JSON.stringify([svc.start, run.itemId, svc.items.map((it) => [it.id, it.kind, it.title, it.note, it.minutes, it.color]), [...parked.values()].map((p) => p.itemId)]);
+    if (key === this.listKey) return;
+    this.listKey = key;
     const focusedId = document.activeElement && document.activeElement.closest('#op-list') ? document.activeElement.dataset.id : null;
     const starts = Timing.plannedStarts(svc);
     if (!svc.items.length) {
@@ -78,7 +84,7 @@ App.views.operate = {
       const cur = i === run.index;
       return h('li', {},
         h('button', {
-          type: 'button', class: 'rd-row' + (cur ? ' is-current' : '') + (i < run.index ? ' is-done' : ''),
+          type: 'button', class: 'rd-row' + (cur ? ' is-current' : '') + (i < run.index && !parked.has(it.id) ? ' is-done' : '') + (parked.has(it.id) ? ' is-parked' : ''),
           style: { '--mc': it.color }, dataset: { id: it.id }, 'aria-current': cur ? 'step' : null,
           title: cur ? '' : 'Ir para este momento', onclick: () => !cur && this.act((r, s, now) => Timing.gotoItem(r, s, i, now)),
         },
@@ -87,10 +93,30 @@ App.views.operate = {
           h('span', { class: 'rd-kind' }, it.kind),
           h('span', { class: 'rd-title' }, it.title || it.kind),
           it.note ? h('span', { class: 'rd-note' }, it.note) : null),
-        h('span', { class: 'rd-dur' }, Timing.fmtDuration(it.minutes)),
+        parked.has(it.id)
+          ? h('span', { class: 'rd-dur', title: 'Tempo que falta' }, h('small', {}, 'em espera'), Timing.fmtTimer(parked.get(it.id).remainingMs))
+          : h('span', { class: 'rd-dur' }, Timing.fmtDuration(it.minutes)),
         cur ? h('span', { class: 'rd-progress' }, h('i')) : null));
     }));
     if (focusedId) $(`#op-list [data-id="${focusedId}"]`)?.focus();
+  },
+
+  /** Momentos deixados pela metade, com atalho para retomá-los. */
+  renderParked(svc, run) {
+    const parked = Timing.parkedList(run, svc);
+    $('#op-parked').hidden = parked.length === 0;
+    const key = parked.map((p) => `${p.itemId}:${p.remainingMs}`).join();
+    if (key === this.parkedKey) return;
+    this.parkedKey = key;
+    $('#op-parked-list').replaceChildren(...parked.map((p) => {
+      const it = svc.items[p.index];
+      return h('li', { class: 'parked-item', style: { '--mc': it.color } },
+        h('span', { class: 'parked-info' },
+          h('strong', {}, it.title || it.kind),
+          h('span', { class: 'meta' }, `faltam ${Timing.fmtTimer(p.remainingMs)}`)),
+        h('button', { type: 'button', class: 'btn-primary', onclick: () => this.act((r, s, now) => Timing.gotoItem(r, s, p.index, now)) }, icon('play', 14), 'Retomar'),
+        iconButton('close', `Dispensar “${it.title || it.kind}” (não vou retomar)`, () => this.act((r) => Timing.dropParked(r, p.itemId))));
+    }));
   },
 
   renderNow(svc, run) {
@@ -99,7 +125,14 @@ App.views.operate = {
     kind.textContent = it ? it.kind : '';
     kind.style.setProperty('--mc', it ? it.color : 'transparent');
     $('#now-pos').textContent = it ? `${run.index + 1} de ${svc.items.length}` : '';
-    $('#now-title').textContent = it ? it.title || it.kind : 'Nenhum momento';
+    const title = $('#now-title'), titleText = it ? it.title || it.kind : 'Nenhum momento';
+    if (title.textContent !== titleText) {
+      const changedMoment = title.dataset.id !== (it ? it.id : '');
+      title.textContent = titleText;
+      title.dataset.id = it ? it.id : '';
+      if (changedMoment && this.rendered) { replay(title, 'swap'); replay(kind, 'swap'); }
+    }
+    this.rendered = true;
 
     const play = $('#op-play');
     const label = run.running ? 'Pausar' : run.elapsedBase > 0 ? 'Continuar' : 'Iniciar';

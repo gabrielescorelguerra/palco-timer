@@ -10,10 +10,26 @@
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
   #stage { position: fixed; inset: 0; }
   body.idle { cursor: none; }
+
+  /* botão de fechar: só em tela cheia, e só enquanto o mouse se mexe */
+  #close {
+    position: fixed; top: 18px; right: 18px; z-index: 2; width: 44px; height: 44px; padding: 0;
+    display: grid; place-items: center; border: 1px solid rgba(255, 255, 255, .22); border-radius: 50%;
+    background: rgba(0, 0, 0, .55); color: #fff; cursor: pointer; backdrop-filter: blur(6px);
+    opacity: 0; transform: scale(.85); pointer-events: none;
+    transition: opacity .22s ease, transform .22s cubic-bezier(.2, .8, .2, 1), background-color .15s;
+  }
+  body.fullscreen:not(.idle) #close { opacity: 1; transform: none; pointer-events: auto; }
+  #close:hover { background: #d83a48; border-color: transparent; }
+  #close:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { #close { transition: none; } }
 </style>
 </head>
 <body>
 <div id="stage"></div>
+<button id="close" type="button" title="Fechar o timer do palco" aria-label="Fechar o timer do palco">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+</button>
 <script src="../shared/timing.js"></script>
 <script src="stage.js"></script>
 <script src="timer.js"></script>

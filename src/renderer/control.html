@@ -17,6 +17,7 @@
     <button role="tab" data-view="temas" aria-selected="false">Temas do palco</button>
   </nav>
   <div class="spacer"></div>
+  <time id="clock" class="clock" title="Hora atual"></time>
   <div id="output" class="output" aria-live="polite"></div>
   <button id="btn-appearance" class="icon-btn" type="button" title="Aparência do aplicativo" aria-label="Aparência do aplicativo"></button>
 </header>
@@ -47,6 +48,11 @@
       <button id="op-next" class="tbtn" type="button" title="Próximo momento (→)" aria-label="Próximo momento"></button>
       <button id="op-reset" class="tbtn" type="button" title="Recomeçar este momento (R)" aria-label="Recomeçar este momento"></button>
     </div>
+
+    <section id="op-parked" class="console-sec" hidden>
+      <h3 class="sec-title">Em espera — continuam de onde pararam</h3>
+      <ul id="op-parked-list" class="parked-list"></ul>
+    </section>
 
     <section class="console-sec">
       <h3 class="sec-title">Ajustar tempo deste momento</h3>

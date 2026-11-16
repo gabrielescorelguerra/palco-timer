@@ -22,6 +22,7 @@ contextBridge.exposeInMainWorld('api', {
     onStatus: subscribe('stage:status'),
     // usados pela própria janela do palco
     onSnapshot: subscribe('stage:snapshot'),
+    onFullscreen: subscribe('stage:fullscreenState'),
     contextMenu: () => ipcRenderer.send('stage:contextMenu'),
     exitFullscreen: () => ipcRenderer.send('stage:exitFullscreen'),
   },

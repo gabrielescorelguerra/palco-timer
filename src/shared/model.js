@@ -262,6 +262,9 @@
       anchor: num(raw.anchor, 0, 1e15, 0),
       elapsedBase: num(raw.elapsedBase, 0, 1e9, 0),
       adjMs: num(raw.adjMs, -36e6, 36e6, 0),
+      parked: (Array.isArray(raw.parked) ? raw.parked : []).filter(isObj).slice(0, 50).map((p) => ({
+        itemId: str(p.itemId, 40), elapsedMs: num(p.elapsedMs, 0, 1e9, 0), adjMs: num(p.adjMs, -36e6, 36e6, 0),
+      })).filter((p) => p.itemId),
       message: isObj(raw.message) && typeof raw.message.text === 'string' && raw.message.text
         ? { text: raw.message.text.slice(0, 120), id: num(raw.message.id, 0, 1e15, 0) } : null,
       savedAt: num(raw.savedAt, 0, 1e15, 0),

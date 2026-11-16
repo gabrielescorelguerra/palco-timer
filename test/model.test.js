@@ -82,3 +82,9 @@ test('estado do culto em andamento é validado', () => {
   assert.equal(r.elapsedBase, 0);
   assert.equal(r.message, null);
 });
+
+test('momentos em espera do culto salvo são validados', () => {
+  const r = Model.normalizeRun({ parked: [{ itemId: 'a', elapsedMs: 5000, adjMs: 0 }, { itemId: '' }, 'lixo', { itemId: 'b', elapsedMs: -9 }] });
+  assert.deepEqual(r.parked, [{ itemId: 'a', elapsedMs: 5000, adjMs: 0 }, { itemId: 'b', elapsedMs: 0, adjMs: 0 }]);
+  assert.deepEqual(Model.normalizeRun({}).parked, []);
+});

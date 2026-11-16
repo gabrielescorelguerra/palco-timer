@@ -134,6 +134,10 @@ const App = {
     const fresh = saved && Date.now() - saved.savedAt < RUN_MAX_AGE_MS;
     this.run = fresh ? Timing.resolveRun(saved, this.service(), Date.now()) : Timing.initialRun(this.service());
 
+    const tickClock = () => { $('#clock').textContent = Timing.fmtClock(new Date()); };
+    tickClock();
+    setInterval(tickClock, 1000);
+
     $('#btn-appearance').append(icon('palette', 18));
     $('#btn-appearance').onclick = () => this.pickAppearance();
     $$('.tabs [role=tab]').forEach((b) => (b.onclick = () => this.showView(b.dataset.view)));

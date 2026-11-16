@@ -1,6 +1,6 @@
 // Tela Temas do palco: lista de temas, camadas, canvas com arrastar/redimensionar e propriedades.
 const TEXT_VARIABLES = [
-  ['title', 'Título'], ['kind', 'Tipo'], ['next', 'Próximo'], ['service', 'Culto'], ['clock', 'Relógio'],
+  ['title', 'Título'], ['kind', 'Tipo'], ['next', 'Próximo'], ['service', 'Culto'], ['clock', 'Hora atual'], ['clocks', 'Hora com segundos'],
   ['end', 'Término previsto'], ['index', 'Nº do momento'], ['total', 'Total de momentos'], ['note', 'Anotação'],
   ['message', 'Aviso'], ['timer', 'Tempo'],
 ];
@@ -222,9 +222,21 @@ App.views.themeEditor = {
   },
 
   async addComponentMenu() {
-    const type = await api.ui.menu(Model.COMPONENT_TYPES.map((t) => ({ id: t, label: Model.COMPONENT_NAMES[t] })));
-    if (!type) return;
-    const c = Model.createComponent(type);
+    const choice = await api.ui.menu([
+      ...Model.COMPONENT_TYPES.map((t) => ({ id: t, label: Model.COMPONENT_NAMES[t] })),
+      { type: 'separator' },
+      { id: 'clock', label: 'Relógio (hora atual)' },
+      { id: 'clocks', label: 'Relógio com segundos' },
+    ]);
+    if (!choice) return;
+    const isClock = choice === 'clock' || choice === 'clocks';
+    const type = isClock ? 'text' : choice;
+    const c = isClock
+      ? Model.createComponent('text', {
+        name: choice === 'clock' ? 'Relógio' : 'Relógio com segundos', text: `{{${choice}}}`,
+        font: 'Oswald', weight: 400, size: 56, align: 'right', x: 74, y: 5, w: 23, h: 7,
+      })
+      : Model.createComponent(type);
     if (type === 'image') {
       const r = await api.files.pickImage();
       if (!r) return;

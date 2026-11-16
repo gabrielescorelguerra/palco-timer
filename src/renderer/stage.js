@@ -16,6 +16,15 @@
   const u = (n) => `calc(var(--u) * ${n || 0})`;
   const cssUrl = (src) => `url("${src.replace(/["\\\n\r]/g, encodeURIComponent)}")`;
   const usesMessage = (c) => c.type === 'text' && /\{\{\s*message\s*\}\}/.test(c.text);
+  // textos que mudam quando o momento muda (o relógio e o timer mudam o tempo todo e não animam)
+  const usesMoment = (c) => c.type === 'text' && /\{\{\s*(title|kind|next|nextkind|note|service|index|total)\s*\}\}/.test(c.text);
+  const ANIMATIONS = ['enter', 'pop', 'swap'];
+  /** Reinicia uma animação CSS no elemento (remove, força o reflow e reaplica). */
+  function play(el, name) {
+    el.classList.remove(...ANIMATIONS);
+    void el.offsetWidth;
+    el.classList.add(name);
+  }
 
   function create(root, { editor = false } = {}) {
     root.classList.add('stage');
@@ -24,7 +33,7 @@
     const bgEl = layer('bg'), imgEl = layer('img'), dimEl = layer('dim'), momentEl = layer('moment'), tintEl = layer('tint'), compsEl = layer('comps');
 
     const entries = new Map(); // id do componente → { el, inner, c, last, fitKey }
-    let theme = null, snap = null, lastFrame = 0, momentColor = null;
+    let theme = null, snap = null, lastFrame = 0, momentColor = null, momentTimer = 0;
     let unit = 1;
 
     const invalidateFit = () => entries.forEach((e) => (e.fitKey = null));
@@ -82,7 +91,6 @@
       imgEl.style.background = b.image ? `${cssUrl(b.image)} center / ${b.imageFit} no-repeat` : 'none';
       dimEl.style.background = `rgba(0,0,0,${b.dim / 100})`;
       tintEl.style.background = theme.overColor;
-      momentColor = null; // força redesenhar o brilho do momento
     }
 
     function setTheme(t) {
@@ -139,11 +147,18 @@
       const stateColor = (base) => (reading.state === 'over' ? theme.overColor : reading.state === 'warn' ? theme.warnColor : base);
       const mc = snap && snap.item ? snap.item.color : null;
 
+      // o brilho do fundo troca de cor com um fade: apaga, muda a cor e acende de novo
       const glow = theme.bgItem && mc ? mc : '';
       if (glow !== momentColor) {
+        const first = momentColor === null;
         momentColor = glow;
-        momentEl.style.background = glow ? `radial-gradient(ellipse 90% 70% at 50% 105%, ${glow}, transparent 75%)` : 'none';
-        momentEl.style.opacity = glow ? 0.5 : 0;
+        clearTimeout(momentTimer);
+        momentEl.style.opacity = 0;
+        const apply = () => {
+          momentEl.style.background = glow ? `radial-gradient(ellipse 90% 70% at 50% 105%, ${glow}, transparent 75%)` : 'none';
+          momentEl.style.opacity = glow ? 0.5 : 0;
+        };
+        first ? apply() : (momentTimer = setTimeout(apply, 260));
       }
       tintEl.style.opacity = theme.tint && reading.state === 'over' ? (blinkOn ? 0.38 : 0.18) : 0;
 
@@ -166,9 +181,13 @@
           const col = c.type === 'timer' && c.stateColors ? stateColor(base) : base;
           if (last.color !== col) { en.inner.style.color = col; last.color = col; }
           if (last.text !== text) {
+            const before = last.text;
             en.inner.textContent = text;
             last.text = text;
-            if (usesMessage(c) && text) { en.el.classList.remove('pop'); void en.el.offsetWidth; en.el.classList.add('pop'); }
+            if (before !== undefined && text) {
+              if (usesMessage(c)) play(en.el, before ? 'pop' : 'enter');   // aviso novo entra; aviso trocado dá um toque
+              else if (usesMoment(c) && before) play(en.el, 'swap');        // título/tipo/próximo mudam de momento
+            }
           }
           if (c.fit) fit(en, text);
         } else if (c.type === 'shape') {
@@ -176,7 +195,13 @@
         } else if (c.type === 'progress') {
           const pct = c.mode === 'elapsed' ? reading.pct : 1 - reading.pct;
           const col = c.stateColors ? stateColor(base) : base;
-          if (last.pct !== pct) { en.inner.style.width = pct * 100 + '%'; last.pct = pct; }
+          if (last.pct !== pct) {
+            // avanço normal acompanha o relógio; salto grande (trocou de momento) anima com suavidade
+            const jump = last.pct !== undefined && Math.abs(pct - last.pct) > 0.04;
+            en.inner.style.transition = jump ? 'width .7s cubic-bezier(.2,.8,.2,1), background-color .35s' : '';
+            en.inner.style.width = pct * 100 + '%';
+            last.pct = pct;
+          }
           if (last.color !== col) { en.inner.style.background = col; last.color = col; }
         }
       }
@@ -188,6 +213,7 @@
       if (!theme || root.clientHeight === 0 || now - lastFrame < FRAME_MS) return;
       lastFrame = now;
       try { draw(Date.now()); } catch (err) { console.error('Falha ao desenhar o palco', err); }
+      if (!root.classList.contains('ready')) requestAnimationFrame(() => root.classList.add('ready'));
     }
     requestAnimationFrame(loop);
 

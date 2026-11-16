@@ -26,6 +26,7 @@
     return pad(Math.floor(m / 60)) + ':' + pad(m % 60);
   }
   const fmtClock = (date) => pad(date.getHours()) + ':' + pad(date.getMinutes());
+  const fmtClockSeconds = (date) => fmtClock(date) + ':' + pad(date.getSeconds());
 
   /** Duração em minutos → "45 min", "1h20", "2,5 min". */
   function fmtDuration(minutes) {
@@ -47,7 +48,7 @@
   // ---------- run: culto em andamento ----------
   function initialRun(service) {
     const first = service.items[0];
-    return { serviceId: service.id, itemId: first ? first.id : '', index: 0, running: false, anchor: 0, elapsedBase: 0, adjMs: 0, message: null };
+    return { serviceId: service.id, itemId: first ? first.id : '', index: 0, running: false, anchor: 0, elapsedBase: 0, adjMs: 0, parked: [], message: null };
   }
 
   /**
@@ -57,11 +58,14 @@
    */
   function resolveRun(run, service, now) {
     if (!run || run.serviceId !== service.id) return initialRun(service);
+    const ids = new Set(service.items.map((it) => it.id));
+    const parked = (run.parked || []).filter((p) => ids.has(p.itemId));
+    const base = parked.length === (run.parked || []).length ? run : { ...run, parked };
     const idx = service.items.findIndex((it) => it.id === run.itemId);
-    if (idx >= 0) return idx === run.index ? run : { ...run, index: idx };
-    if (!service.items.length) return { ...run, itemId: '', index: 0, running: false, elapsedBase: 0, adjMs: 0 };
+    if (idx >= 0) return idx === run.index ? base : { ...base, index: idx };
+    if (!service.items.length) return { ...base, itemId: '', index: 0, running: false, elapsedBase: 0, adjMs: 0 };
     const index = Math.min(run.index, service.items.length - 1);
-    return { ...run, itemId: service.items[index].id, index, elapsedBase: 0, adjMs: 0, anchor: now };
+    return { ...base, itemId: service.items[index].id, index, elapsedBase: 0, adjMs: 0, anchor: now };
   }
 
   const elapsedMs = (run, now) => run.elapsedBase + (run.running ? now - run.anchor : 0);
@@ -77,12 +81,45 @@
       : { ...run, running: true, anchor: now };
   }
 
-  /** Vai para o item `index`, mantendo o timer rodando se já estava. */
+  // Um momento só fica "em espera" se já usou algum tempo de verdade (passar por ele
+  // sem querer não conta) e ainda falta bastante (senão é considerado concluído).
+  const PARK_MIN_ELAPSED_MS = 10000;
+  const PARK_MIN_REMAINING_MS = 20000;
+
+  /**
+   * Vai para o item `index`, mantendo o timer rodando se já estava.
+   *
+   * Um momento deixado pela metade (ex.: louvor interrompido por um aviso) fica
+   * "em espera" com o tempo que já usou. Ao voltar a ele, continua de onde parou.
+   * Momentos concluídos recomeçam do zero se forem revisitados.
+   */
   function gotoItem(run, service, index, now) {
     const it = service.items[index];
     if (!it) return run;
-    return { ...run, itemId: it.id, index, elapsedBase: 0, adjMs: 0, anchor: now };
+    if (it.id === run.itemId) return run;
+    let parked = (run.parked || []).filter((p) => p.itemId !== run.itemId);
+    const leftover = durationMs(run, service) - elapsedMs(run, now);
+    if (run.itemId && elapsedMs(run, now) >= PARK_MIN_ELAPSED_MS && leftover > PARK_MIN_REMAINING_MS) {
+      parked.push({ itemId: run.itemId, elapsedMs: elapsedMs(run, now), adjMs: run.adjMs });
+    }
+    const back = parked.find((p) => p.itemId === it.id);
+    parked = parked.filter((p) => p.itemId !== it.id);
+    return { ...run, itemId: it.id, index, parked, elapsedBase: back ? back.elapsedMs : 0, adjMs: back ? back.adjMs : 0, anchor: now };
   }
+
+  /** Tempo que falta em cada momento em espera: [{ itemId, index, remainingMs }]. */
+  function parkedList(run, service) {
+    return (run.parked || []).map((p) => {
+      const index = service.items.findIndex((it) => it.id === p.itemId);
+      if (index < 0) return null;
+      return { itemId: p.itemId, index, remainingMs: Math.max(0, baseMs(service, index) + p.adjMs - p.elapsedMs) };
+    }).filter(Boolean).sort((a, b) => a.index - b.index);
+  }
+
+  const dropParked = (run, itemId) => ({ ...run, parked: (run.parked || []).filter((p) => p.itemId !== itemId) });
+
+  /** Tempo que ainda falta nos momentos em espera (entra na previsão de término). */
+  const parkedRemainingMs = (run, service) => parkedList(run, service).reduce((a, p) => a + p.remainingMs, 0);
 
   const resetItem = (run, now) => ({ ...run, elapsedBase: 0, adjMs: 0, anchor: now });
 
@@ -97,7 +134,7 @@
   /** Previsão de término do culto, em ms (epoch). */
   function forecastEnd(run, service, now) {
     const after = service.items.slice(run.index + 1).reduce((a, it) => a + it.minutes * 60000, 0);
-    return now + Math.max(0, remainingMs(run, service, now)) + after;
+    return now + Math.max(0, remainingMs(run, service, now)) + after + parkedRemainingMs(run, service);
   }
 
   /** Dados que a janela do palco precisa para se desenhar sozinha (contém só valores serializáveis). */
@@ -115,7 +152,7 @@
       anchor: run.anchor,
       elapsedBase: run.elapsedBase,
       durationMs: durationMs(run, service),
-      afterMs: items.slice(run.index + 1).reduce((a, x) => a + x.minutes * 60000, 0),
+      afterMs: items.slice(run.index + 1).reduce((a, x) => a + x.minutes * 60000, 0) + parkedRemainingMs(run, service),
       message: run.message,
     };
   }
@@ -148,6 +185,7 @@
       nextkind: s.next ? s.next.kind : '',
       service: s.serviceName || '',
       clock: fmtClock(new Date(now)),
+      clocks: fmtClockSeconds(new Date(now)),
       index: has ? String(s.index + 1) : '',
       total: has ? String(s.total) : '',
       end: has ? fmtClock(new Date(now + Math.max(reading.remaining, 0) + (s.afterMs || 0))) : '',
@@ -171,6 +209,7 @@
     fmtTimer, fmtHHMM, fmtClock, fmtDuration, parseHHMM, totalMinutes, plannedStarts,
     initialRun, resolveRun, elapsedMs, durationMs, remainingMs, hasStarted,
     toggleRun, gotoItem, resetItem, adjustRun, setMessage, forecastEnd, snapshot,
+    parkedList, dropParked, parkedRemainingMs,
     readSnapshot, variables, expandTemplate,
   };
 });
