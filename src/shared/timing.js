@@ -48,7 +48,7 @@
   // ---------- run: culto em andamento ----------
   function initialRun(service) {
     const first = service.items[0];
-    return { serviceId: service.id, itemId: first ? first.id : '', index: 0, running: false, anchor: 0, elapsedBase: 0, adjMs: 0, parked: [], message: null };
+    return { serviceId: service.id, itemId: first ? first.id : '', index: 0, running: false, anchor: 0, elapsedBase: 0, adjMs: 0, parked: [], clockMode: false, message: null };
   }
 
   /**
@@ -129,6 +129,9 @@
     return { ...run, adjMs };
   }
 
+  /** Alterna o palco entre o tempo restante e a hora atual (para momentos sem contagem). */
+  const toggleClockMode = (run) => ({ ...run, clockMode: !run.clockMode });
+
   const setMessage = (run, text, now) => ({ ...run, message: text ? { text, id: now } : null });
 
   /** Previsão de término do culto, em ms (epoch). */
@@ -149,6 +152,7 @@
       item: it ? { title: it.title || it.kind, kind: it.kind, note: it.note, color: colorOf(it) } : null,
       next: nx ? { title: nx.title || nx.kind, kind: nx.kind } : null,
       running: run.running,
+      clockMode: !!run.clockMode,
       anchor: run.anchor,
       elapsedBase: run.elapsedBase,
       durationMs: durationMs(run, service),
@@ -160,14 +164,16 @@
   // ---------- leitura de um snapshot (usado pelo palco e pelo painel) ----------
   /** Estado visível do timer num instante. */
   function readSnapshot(snap, now) {
-    if (!snap || !snap.item) return { idle: true, remaining: 0, elapsed: 0, state: 'ok', timer: '00:00', pct: 0 };
+    const clockMode = !!(snap && snap.clockMode);
+    const clockText = fmtClock(new Date(now));
+    if (!snap || !snap.item) return { idle: true, clockMode, remaining: 0, elapsed: 0, state: 'ok', timer: clockMode ? clockText : '00:00', pct: 0 };
     const elapsed = snap.elapsedBase + (snap.running ? now - snap.anchor : 0);
     const remaining = snap.durationMs - elapsed;
     const warnMs = ((snap.theme && snap.theme.warnSeconds) ?? 60) * 1000;
     const started = snap.running || elapsed > 0;
     const state = remaining < 0 ? 'over' : remaining <= warnMs && started ? 'warn' : 'ok';
     return {
-      idle: false, remaining, elapsed, state, timer: fmtTimer(remaining),
+      idle: false, clockMode, remaining, elapsed, state, timer: clockMode ? clockText : fmtTimer(remaining),
       pct: snap.durationMs > 0 ? Math.min(1, Math.max(0, elapsed / snap.durationMs)) : 1,
     };
   }
@@ -208,7 +214,7 @@
   return {
     fmtTimer, fmtHHMM, fmtClock, fmtDuration, parseHHMM, totalMinutes, plannedStarts,
     initialRun, resolveRun, elapsedMs, durationMs, remainingMs, hasStarted,
-    toggleRun, gotoItem, resetItem, adjustRun, setMessage, forecastEnd, snapshot,
+    toggleRun, gotoItem, resetItem, adjustRun, toggleClockMode, setMessage, forecastEnd, snapshot,
     parkedList, dropParked, parkedRemainingMs,
     readSnapshot, variables, expandTemplate,
   };

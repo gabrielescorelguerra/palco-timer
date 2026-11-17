@@ -37,6 +37,10 @@ const TOUR_STEPS = [
     ],
   },
   {
+    section: 'Operar', view: 'operar', target: '#op-clock', title: 'Hora atual no lugar do timer',
+    body: ['Em momentos **sem contagem** (uma ministração livre, por exemplo), clique aqui para o palco mostrar a **hora atual** onde estaria o timer. Clique de novo para voltar à contagem. O tempo do momento continua correndo por baixo, e a tecla **H** faz o mesmo.'],
+  },
+  {
     section: 'Operar', view: 'operar', target: '#op-adjust', title: 'Ajustar o tempo',
     body: ['O pregador pediu mais cinco minutos? Use **+1** ou **+5 min** para dar mais tempo ao momento atual (ou **−** para encurtar). Isso vale só para este momento e o palco atualiza na hora.'],
   },

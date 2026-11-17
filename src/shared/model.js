@@ -259,6 +259,7 @@
       itemId: str(raw.itemId, 40),
       index: num(raw.index, 0, 1000, 0),
       running: raw.running === true,
+      clockMode: raw.clockMode === true,
       anchor: num(raw.anchor, 0, 1e15, 0),
       elapsedBase: num(raw.elapsedBase, 0, 1e9, 0),
       adjMs: num(raw.adjMs, -36e6, 36e6, 0),

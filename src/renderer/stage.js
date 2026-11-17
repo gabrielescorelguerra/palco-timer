@@ -172,13 +172,14 @@
         const visible = isVisible(c, reading, vars, hasEmptyVar);
         let opacity = c.opacity / 100;
         if (!visible) opacity = editor ? 0.14 : 0; // no editor o oculto continua selecionável
-        else if (c.type === 'timer' && c.blink && reading.state === 'over' && !blinkOn) opacity *= 0.15;
+        else if (c.type === 'timer' && c.blink && reading.state === 'over' && !reading.clockMode && !blinkOn) opacity *= 0.15;
         if (last.opacity !== opacity) { en.el.style.opacity = opacity; last.opacity = opacity; }
         if (!visible && !editor) continue;
 
         const base = c.itemColor && mc ? mc : c.color;
         if (c.type === 'text' || c.type === 'timer') {
-          const col = c.type === 'timer' && c.stateColors ? stateColor(base) : base;
+          // com a hora no lugar do timer, as cores de atenção/estouro não fazem sentido
+          const col = c.type === 'timer' && c.stateColors && !reading.clockMode ? stateColor(base) : base;
           if (last.color !== col) { en.inner.style.color = col; last.color = col; }
           if (last.text !== text) {
             const before = last.text;

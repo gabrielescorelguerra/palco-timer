@@ -228,6 +228,9 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
 .tbtn-main { gap: 8px; font-size: 17px; font-weight: 700; background: var(--accent-strong); border-color: var(--accent-strong); color: var(--on-accent); }
 .tbtn-main:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); }
 
+.clock-toggle { justify-content: flex-start; gap: 10px; width: 100%; margin-top: -8px; background: transparent; color: var(--text-2); }
+.clock-toggle:hover:not(:disabled) { color: var(--text); }
+.clock-toggle[aria-pressed=true] { background: color-mix(in srgb, var(--accent) 16%, transparent); border-color: var(--accent); color: var(--text); font-weight: 600; }
 .console-sec { display: flex; flex-direction: column; gap: 10px; }
 .console-sec .segmented { display: grid; grid-template-columns: repeat(4, 1fr); }
 .msg-buttons { display: flex; flex-wrap: wrap; gap: 6px; }

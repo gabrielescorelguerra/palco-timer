@@ -4,13 +4,14 @@ Timer de palco para cultos, feito para ser mais simples que o OnTime. É um app 
 
 - **Operar**: o roteiro do culto aparece como lista clicável e mostra o progresso ao vivo do momento atual. Dá para iniciar, pausar, avançar e ajustar ±1/5 min. Os avisos ao palco ("Encerrar", "Falta 1 minuto"…) saem com um clique. O app mostra a previsão de término e quanto o culto está adiantado ou atrasado.
 - **Momento dividido (ex.: louvor em duas partes):** ao sair de um momento no meio, ele fica "em espera" com o tempo que já usou. Quando você volta a ele, o timer continua de onde parou. O painel mostra os momentos em espera com o botão **Retomar**, e a previsão de término inclui o tempo que falta neles.
+- **Hora atual no lugar do timer:** um botão na tela Operar (ou a tecla `H`) troca o timer do palco pela hora atual, para momentos sem contagem. A contagem do momento continua por baixo, e o painel de controle segue mostrando o tempo.
 - **Culto**: aqui se monta o roteiro, com tipo, cor, título, duração e anotação de cada momento. Também ficam aqui os horários previstos, a lista de avisos prontos e o import/export de cultos. Editar um culto não mexe no que está em operação.
 - **Temas do palco**: editor visual onde você arrasta e redimensiona timer, textos com variáveis (`{{title}}`, `{{next}}`, `{{clock}}`, `{{end}}`, `{{message}}`…), barra de progresso, imagens e formas. O fundo pode ser cor, degradê ou imagem. O relógio com a hora atual (com ou sem segundos) é adicionado em *Adicionar → Relógio*. Há cores de atenção e de estouro, e a cor de cada momento pode ser usada. Temas exportados levam as imagens junto.
 - **Timer do palco**: abre numa janela separada. Arraste-a para o telão e dê duplo clique (ou F11) para tela cheia. Em tela cheia aparece um **X** no canto quando o mouse se mexe, para fechar o timer. O clique direito oferece "sempre por cima" e "enviar para a tela".
 
-**Tutorial guiado:** na primeira abertura (e a qualquer momento pelo botão **?** no topo ou pelo menu *Ajuda*), um passeio de 23 passos destaca cada parte do app nas telas reais, trocando de aba sozinho. Use `→` `←` para navegar e `Esc` para sair. O tutorial não altera nenhum dado. O conteúdo fica em `src/renderer/tutorial.js` (`TOUR_STEPS`); ao criar um recurso novo, acrescente um passo ali.
+**Tutorial guiado:** na primeira abertura (e a qualquer momento pelo botão **?** no topo ou pelo menu *Ajuda*), um passeio de 24 passos destaca cada parte do app nas telas reais, trocando de aba sozinho. Use `→` `←` para navegar e `Esc` para sair. O tutorial não altera nenhum dado. O conteúdo fica em `src/renderer/tutorial.js` (`TOUR_STEPS`); ao criar um recurso novo, acrescente um passo ali.
 
-Atalhos na tela Operar: `Espaço` inicia/pausa · `←` `→` trocam de momento · `R` recomeça o momento · `↑` `↓` ajustam ±1 min · `Esc` tira o aviso do palco.
+Atalhos na tela Operar: `Espaço` inicia/pausa · `←` `→` trocam de momento · `R` recomeça o momento · `H` mostra a hora atual no palco no lugar do timer · `↑` `↓` ajustam ±1 min · `Esc` tira o aviso do palco.
 
 ## Uso
 

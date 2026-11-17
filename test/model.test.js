@@ -94,3 +94,9 @@ test('tutorial: começa como não visto e só aceita booleano', () => {
   assert.equal(Model.normalizeData({ tutorialSeen: true }).tutorialSeen, true);
   assert.equal(Model.normalizeData({ tutorialSeen: 'sim' }).tutorialSeen, false);
 });
+
+test('modo relógio do culto salvo é validado', () => {
+  assert.equal(Model.normalizeRun({ clockMode: true }).clockMode, true);
+  assert.equal(Model.normalizeRun({ clockMode: 'sim' }).clockMode, false);
+  assert.equal(Model.normalizeRun({}).clockMode, false);
+});

@@ -11,6 +11,7 @@ App.views.operate = {
     $('#op-reset').append(icon('reset', 20));
     $('#op-prev').onclick = () => this.act((r, s, now) => Timing.gotoItem(r, s, r.index - 1, now));
     $('#op-next').onclick = () => this.act((r, s, now) => Timing.gotoItem(r, s, r.index + 1, now));
+    $('#op-clock').onclick = () => this.act((r) => Timing.toggleClockMode(r));
     $('#op-reset').onclick = () => this.act((r, _s, now) => Timing.resetItem(r, now));
     $('#op-play').onclick = () => this.act((r, _s, now) => Timing.toggleRun(r, now));
     $$('#op-adjust [data-adjust]').forEach((b) => (b.onclick = () => this.act((r, s) => Timing.adjustRun(r, s, Number(b.dataset.adjust) * 60000))));
@@ -134,6 +135,10 @@ App.views.operate = {
     }
     this.rendered = true;
 
+    const clockBtn = $('#op-clock');
+    clockBtn.setAttribute('aria-pressed', String(run.clockMode));
+    clockBtn.replaceChildren(icon('clock', 18), h('span', {}, run.clockMode ? 'Hora atual no palco — voltar ao timer' : 'Mostrar a hora atual no palco'));
+
     const play = $('#op-play');
     const label = run.running ? 'Pausar' : run.elapsedBase > 0 ? 'Continuar' : 'Iniciar';
     play.replaceChildren(icon(run.running ? 'pause' : 'play', 22), h('span', {}, label));
@@ -173,7 +178,7 @@ App.views.operate = {
       $('#now-sub').textContent = ''; $('#op-meta').textContent = '';
       return;
     }
-    const reading = Timing.readSnapshot({ ...App.lastSnapshot, theme: App.theme() }, now);
+    const reading = Timing.readSnapshot({ ...App.lastSnapshot, clockMode: false, theme: App.theme() }, now);
     timeEl.textContent = reading.timer;
     timeEl.dataset.state = reading.state;
 

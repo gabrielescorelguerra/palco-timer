@@ -184,3 +184,22 @@ test('passar rapidamente por um momento não o deixa em espera', () => {
   assert.deepEqual(T.parkedList(r, svc), []);
   assert.equal(T.remainingMs(r, svc, 12 * MIN + 3000), 8 * MIN);
 });
+
+test('modo relógio: o palco mostra a hora atual e o painel segue contando', () => {
+  const at = new Date(2026, 0, 1, 20, 47, 30).getTime();
+  let r = T.toggleRun(T.initialRun(svc), at);
+  assert.equal(r.clockMode, false);
+  r = T.toggleClockMode(r);
+  const snap = T.snapshot(r, svc, theme);
+  assert.equal(snap.clockMode, true);
+  assert.equal(T.readSnapshot(snap, at).timer, '20:47');
+  assert.equal(T.variables(snap, T.readSnapshot(snap, at), at).timer, '20:47'); // {{timer}} também
+  // a contagem continua correndo por baixo e o painel (clockMode desligado) a mostra
+  assert.equal(T.readSnapshot({ ...snap, clockMode: false }, at + 5000).timer, '19:55');
+  assert.equal(T.toggleClockMode(r).clockMode, false);
+});
+
+test('o modo relógio sobrevive a trocar de momento', () => {
+  const r = T.gotoItem(T.toggleClockMode(T.initialRun(svc)), svc, 2, 0);
+  assert.equal(r.clockMode, true);
+});
