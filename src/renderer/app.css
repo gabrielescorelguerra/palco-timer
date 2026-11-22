@@ -365,3 +365,42 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
 .tour-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 18px; }
 .tour-nav { display: flex; gap: 8px; }
 @media (prefers-reduced-motion: reduce) { .tour-spot { animation: none; } }
+
+/* ==========================================================================
+   Controle remoto pelo celular
+   ========================================================================== */
+#btn-remote { position: relative; }
+#btn-remote .badge { position: absolute; top: 0; right: 0; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--ok); color: #04210f; font-size: 10px; font-weight: 700; line-height: 16px; text-align: center; }
+#btn-remote[data-state=online] { color: var(--ok); }
+#btn-remote[data-state=connecting] { color: var(--warn); }
+#btn-remote[data-state=error] { color: var(--danger); }
+
+.dialog { width: min(560px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); box-shadow: 0 24px 80px rgba(0, 0, 0, .6); }
+.dialog::backdrop { background: rgba(4, 6, 14, .66); }
+.dialog[open] { animation: dialog-in .28s var(--ease); }
+@keyframes dialog-in { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+.dlg-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 4px 22px; }
+.dlg-head h2 { font-size: 17px; }
+.dlg-form, .dlg-pair { display: flex; flex-direction: column; gap: 14px; padding: 8px 22px 22px; }
+.dlg-form p, .dlg-pair p { line-height: 1.5; }
+.dlg-error { color: var(--danger); }
+.dlg-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pair-status { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.pair-status i { width: 9px; height: 9px; border-radius: 50%; background: var(--text-2); }
+.pair-status[data-kind=on] i { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 25%, transparent); }
+.pair-status[data-kind=wait] i { background: var(--warn); animation: blink 1.2s ease-in-out infinite; }
+.pair-status[data-kind=error] { color: var(--danger); }
+.pair-status[data-kind=error] i { background: var(--danger); }
+@keyframes blink { 50% { opacity: .35; } }
+.pair-main { display: flex; align-items: center; justify-content: space-between; gap: 22px; padding: 16px; border-radius: 12px; background: var(--bg); }
+.pair-code { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
+.pair-code .code { font: 700 44px/1.1 var(--font-num); letter-spacing: .12em; user-select: all; }
+.pair-code p { font-size: 13px; color: var(--text-2); }
+.pair-qr { flex: none; width: 200px; height: 200px; padding: 10px; border-radius: 10px; background: #fff; }
+.pair-warn { font-size: 12px; }
+@media (max-width: 620px) { .pair-main { flex-direction: column-reverse; align-items: center; } }
+@media (prefers-reduced-motion: reduce) { .dialog[open] { animation: none; } }
+
+/* momentos sem contagem (hora atual, texto livre) */
+.add-sep { width: 1px; align-self: stretch; margin: 2px 6px; background: var(--border); }
+.now-time.is-text { font: 600 30px/1.2 var(--font-ui); white-space: pre-wrap; overflow-wrap: anywhere; margin: 12px 0; max-height: 7.2em; overflow: auto; }

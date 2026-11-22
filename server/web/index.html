@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#11131c">
+<meta name="referrer" content="no-referrer">
+<title>Palco Timer — Controle</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="remote.css">
+</head>
+<body>
+
+<!-- ENTRAR COM O CÓDIGO -->
+<main id="join" class="join" hidden>
+  <h1>Palco Timer</h1>
+  <p class="lead">Digite o código que aparece no app, ou aponte a câmera para o QR code.</p>
+  <form id="join-form" autocomplete="off">
+    <input id="code" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="7" placeholder="ABC-DEF" aria-label="Código de 6 letras">
+    <button class="primary" type="submit">Conectar</button>
+  </form>
+  <p id="join-error" class="error" role="alert" hidden></p>
+</main>
+
+<!-- CONTROLE -->
+<div id="remote" class="remote" hidden>
+  <header class="bar">
+    <div class="bar-title"><strong id="service">—</strong><span id="ends" class="muted"></span></div>
+    <span id="link" class="link" data-state="off" title="Conexão"></span>
+  </header>
+
+  <div id="banner" class="banner" role="status" hidden></div>
+
+  <section class="now" aria-label="Momento atual">
+    <div class="now-head"><span id="kind" class="kind"></span><span id="pos" class="muted"></span></div>
+    <h2 id="title">—</h2>
+    <div id="time" class="time" data-state="ok">00:00</div>
+    <p id="sub" class="muted"></p>
+  </section>
+
+  <section class="transport" aria-label="Controle do timer">
+    <button id="prev" class="tbtn" type="button" aria-label="Momento anterior"><svg viewBox="0 0 24 24"><path d="M6 5v14" /><path d="M18 5.5v13L9 12z" fill="currentColor"/></svg></button>
+    <button id="play" class="tbtn main" type="button"></button>
+    <button id="next" class="tbtn" type="button" aria-label="Próximo momento"><svg viewBox="0 0 24 24"><path d="M18 5v14"/><path d="M6 5.5v13L15 12z" fill="currentColor"/></svg></button>
+    <button id="reset" class="tbtn" type="button" aria-label="Recomeçar este momento"><svg viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v4h4"/></svg></button>
+  </section>
+
+  <button id="clock" class="wide" type="button" aria-pressed="false"></button>
+
+  <section aria-label="Ajustar tempo">
+    <h3>Ajustar tempo</h3>
+    <div class="seg">
+      <button type="button" data-min="-5">−5 min</button><button type="button" data-min="-1">−1 min</button><button type="button" data-min="1">+1 min</button><button type="button" data-min="5">+5 min</button>
+    </div>
+  </section>
+
+  <section id="parked-sec" aria-label="Momentos em espera" hidden>
+    <h3>Em espera</h3>
+    <ul id="parked" class="parked"></ul>
+  </section>
+
+  <section aria-label="Avisos ao palco">
+    <h3>Aviso ao palco</h3>
+    <div id="live-msg" class="live-msg" hidden></div>
+    <div id="msgs" class="chips"></div>
+    <form id="msg-form" class="row">
+      <input id="msg-text" maxlength="120" placeholder="Escrever um aviso…" aria-label="Aviso personalizado">
+      <button type="submit">Enviar</button>
+    </form>
+  </section>
+
+  <section aria-label="Roteiro">
+    <h3>Roteiro</h3>
+    <ol id="rundown" class="rundown"></ol>
+  </section>
+
+  <footer><button id="leave" class="link-btn" type="button">Sair deste código</button></footer>
+</div>
+
+<script src="remote.js"></script>
+</body>
+</html>

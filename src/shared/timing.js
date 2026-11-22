@@ -48,7 +48,7 @@
   // ---------- run: culto em andamento ----------
   function initialRun(service) {
     const first = service.items[0];
-    return { serviceId: service.id, itemId: first ? first.id : '', index: 0, running: false, anchor: 0, elapsedBase: 0, adjMs: 0, parked: [], clockMode: false, message: null };
+    return { serviceId: service.id, itemId: first ? first.id : '', index: 0, running: false, anchor: 0, elapsedBase: 0, adjMs: 0, parked: [], clockMode: false, resumeOnClock: false, message: null };
   }
 
   /**
@@ -76,6 +76,8 @@
 
   function toggleRun(run, now) {
     if (!run.itemId) return run;
+    // com a hora no palco, "Iniciar" volta ao timer e já o põe para rodar
+    if (run.clockMode) return { ...run, clockMode: false, resumeOnClock: false, running: true, anchor: now };
     return run.running
       ? { ...run, running: false, elapsedBase: elapsedMs(run, now) }
       : { ...run, running: true, anchor: now };
@@ -99,12 +101,15 @@
     if (it.id === run.itemId) return run;
     let parked = (run.parked || []).filter((p) => p.itemId !== run.itemId);
     const leftover = durationMs(run, service) - elapsedMs(run, now);
-    if (run.itemId && elapsedMs(run, now) >= PARK_MIN_ELAPSED_MS && leftover > PARK_MIN_REMAINING_MS) {
+    const leaving = service.items.find((x) => x.id === run.itemId);
+    const countsDown = !leaving || !leaving.mode || leaving.mode === 'timer'; // relógio e texto não têm contagem para guardar
+    if (run.itemId && countsDown && elapsedMs(run, now) >= PARK_MIN_ELAPSED_MS && leftover > PARK_MIN_REMAINING_MS) {
       parked.push({ itemId: run.itemId, elapsedMs: elapsedMs(run, now), adjMs: run.adjMs });
     }
     const back = parked.find((p) => p.itemId === it.id);
     parked = parked.filter((p) => p.itemId !== it.id);
-    return { ...run, itemId: it.id, index, parked, elapsedBase: back ? back.elapsedMs : 0, adjMs: back ? back.adjMs : 0, anchor: now };
+    const wasRunning = run.running || run.resumeOnClock; // o momento novo continua o ritmo, mesmo vindo da hora no palco
+    return { ...run, itemId: it.id, index, parked, clockMode: false, resumeOnClock: false, running: wasRunning, elapsedBase: back ? back.elapsedMs : 0, adjMs: back ? back.adjMs : 0, anchor: now };
   }
 
   /** Tempo que falta em cada momento em espera: [{ itemId, index, remainingMs }]. */
@@ -129,8 +134,16 @@
     return { ...run, adjMs };
   }
 
-  /** Alterna o palco entre o tempo restante e a hora atual (para momentos sem contagem). */
-  const toggleClockMode = (run) => ({ ...run, clockMode: !run.clockMode });
+  /**
+   * Mostra a hora atual no palco como se fosse outro timer: o timer do momento PAUSA onde está
+   * e, ao voltar, retoma de onde parou (só volta a rodar se estava rodando antes).
+   */
+  function toggleClockMode(run, now) {
+    if (!run.clockMode) {
+      return { ...run, clockMode: true, resumeOnClock: run.running, running: false, elapsedBase: elapsedMs(run, now) };
+    }
+    return { ...run, clockMode: false, resumeOnClock: false, running: !!run.resumeOnClock, anchor: now };
+  }
 
   const setMessage = (run, text, now) => ({ ...run, message: text ? { text, id: now } : null });
 
@@ -149,7 +162,7 @@
       serviceName: service.name,
       index: run.index,
       total: items.length,
-      item: it ? { title: it.title || it.kind, kind: it.kind, note: it.note, color: colorOf(it) } : null,
+      item: it ? { title: it.title || it.kind, kind: it.kind, note: it.note, color: colorOf(it), mode: it.mode || 'timer', text: it.text || '' } : null,
       next: nx ? { title: nx.title || nx.kind, kind: nx.kind } : null,
       running: run.running,
       clockMode: !!run.clockMode,
@@ -164,16 +177,21 @@
   // ---------- leitura de um snapshot (usado pelo palco e pelo painel) ----------
   /** Estado visível do timer num instante. */
   function readSnapshot(snap, now) {
-    const clockMode = !!(snap && snap.clockMode);
     const clockText = fmtClock(new Date(now));
-    if (!snap || !snap.item) return { idle: true, clockMode, remaining: 0, elapsed: 0, state: 'ok', timer: clockMode ? clockText : '00:00', pct: 0 };
+    const overlay = !!(snap && snap.clockMode);
+    if (!snap || !snap.item) return { idle: true, plain: overlay, remaining: 0, elapsed: 0, state: 'ok', timer: overlay ? clockText : '00:00', pct: 0 };
+    const mode = snap.item.mode || 'timer';
     const elapsed = snap.elapsedBase + (snap.running ? now - snap.anchor : 0);
     const remaining = snap.durationMs - elapsed;
     const warnMs = ((snap.theme && snap.theme.warnSeconds) ?? 60) * 1000;
     const started = snap.running || elapsed > 0;
     const state = remaining < 0 ? 'over' : remaining <= warnMs && started ? 'warn' : 'ok';
+    // o que ocupa o lugar do timer: contagem, hora atual ou texto livre
+    const timer = overlay || mode === 'clock' ? clockText : mode === 'text' ? snap.item.text : fmtTimer(remaining);
+    // hora e texto não são contagem: sem cores de atenção/estouro e sem alerta
+    const plain = overlay || mode !== 'timer';
     return {
-      idle: false, clockMode, remaining, elapsed, state, timer: clockMode ? clockText : fmtTimer(remaining),
+      idle: false, plain, mode, remaining, elapsed, state: mode === 'timer' ? state : 'ok', timer,
       pct: snap.durationMs > 0 ? Math.min(1, Math.max(0, elapsed / snap.durationMs)) : 1,
     };
   }

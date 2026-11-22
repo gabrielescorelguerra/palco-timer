@@ -1,0 +1,17 @@
+{
+  "name": "palco-timer-servidor",
+  "version": "1.0.0",
+  "description": "Servidor de ponte do Palco Timer: pareia o app com o controle do celular",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "ws": "^8.23.0"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  }
+}

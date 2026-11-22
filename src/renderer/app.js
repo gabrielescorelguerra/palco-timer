@@ -98,7 +98,7 @@ const App = {
 
   // ---------- teclado (tela Operar) ----------
   onKey(e) {
-    if (Tutorial.active || this.view !== 'operar' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (Tutorial.active || document.querySelector('dialog[open]') || this.view !== 'operar' || e.ctrlKey || e.metaKey || e.altKey) return;
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
     if (typing && e.key !== 'Escape') return;
     const now = Date.now(), svc = this.service(), run = this.run;
@@ -109,8 +109,8 @@ const App = {
       ArrowLeft: () => Timing.gotoItem(run, svc, run.index - 1, now),
       PageUp: () => Timing.gotoItem(run, svc, run.index - 1, now),
       r: () => Timing.resetItem(run, now),
-      h: () => Timing.toggleClockMode(run),
-      H: () => Timing.toggleClockMode(run),
+      h: () => Timing.toggleClockMode(run, now),
+      H: () => Timing.toggleClockMode(run, now),
       R: () => Timing.resetItem(run, now),
       ArrowUp: () => Timing.adjustRun(run, svc, 60000),
       ArrowDown: () => Timing.adjustRun(run, svc, -60000),

@@ -11,7 +11,7 @@ App.views.operate = {
     $('#op-reset').append(icon('reset', 20));
     $('#op-prev').onclick = () => this.act((r, s, now) => Timing.gotoItem(r, s, r.index - 1, now));
     $('#op-next').onclick = () => this.act((r, s, now) => Timing.gotoItem(r, s, r.index + 1, now));
-    $('#op-clock').onclick = () => this.act((r) => Timing.toggleClockMode(r));
+    $('#op-clock').onclick = () => this.act((r, _s, now) => Timing.toggleClockMode(r, now));
     $('#op-reset').onclick = () => this.act((r, _s, now) => Timing.resetItem(r, now));
     $('#op-play').onclick = () => this.act((r, _s, now) => Timing.toggleRun(r, now));
     $$('#op-adjust [data-adjust]').forEach((b) => (b.onclick = () => this.act((r, s) => Timing.adjustRun(r, s, Number(b.dataset.adjust) * 60000))));
@@ -96,7 +96,7 @@ App.views.operate = {
           it.note ? h('span', { class: 'rd-note' }, it.note) : null),
         parked.has(it.id)
           ? h('span', { class: 'rd-dur', title: 'Tempo que falta' }, h('small', {}, 'em espera'), Timing.fmtTimer(parked.get(it.id).remainingMs))
-          : h('span', { class: 'rd-dur' }, Timing.fmtDuration(it.minutes)),
+          : h('span', { class: 'rd-dur' }, it.mode === 'clock' ? 'hora' : it.mode === 'text' ? 'texto' : Timing.fmtDuration(it.minutes)),
         cur ? h('span', { class: 'rd-progress' }, h('i')) : null));
     }));
     if (focusedId) $(`#op-list [data-id="${focusedId}"]`)?.focus();
@@ -137,16 +137,18 @@ App.views.operate = {
 
     const clockBtn = $('#op-clock');
     clockBtn.setAttribute('aria-pressed', String(run.clockMode));
-    clockBtn.replaceChildren(icon('clock', 18), h('span', {}, run.clockMode ? 'Hora atual no palco — voltar ao timer' : 'Mostrar a hora atual no palco'));
+    clockBtn.replaceChildren(icon('clock', 18), h('span', {}, run.clockMode ? 'Hora atual no palco — voltar ao timer' : 'Mostrar a hora atual (pausa o timer)'));
 
     const play = $('#op-play');
     const label = run.running ? 'Pausar' : run.elapsedBase > 0 ? 'Continuar' : 'Iniciar';
     play.replaceChildren(icon(run.running ? 'pause' : 'play', 22), h('span', {}, label));
-    play.disabled = !it;
+    const countdown = !it || !it.mode || it.mode === 'timer';
+    play.disabled = !it || (!countdown && !run.clockMode);
+    play.title = countdown ? 'Iniciar ou pausar (Espaço)' : 'Este momento não tem contagem';
     $('#op-prev').disabled = run.index <= 0;
     $('#op-next').disabled = !next;
-    $('#op-reset').disabled = !it;
-    $$('#op-adjust button').forEach((b) => (b.disabled = !it));
+    $('#op-reset').disabled = !it || !countdown;
+    $$('#op-adjust button').forEach((b) => (b.disabled = !it || !countdown));
   },
 
   renderMessages(run) {
@@ -181,18 +183,21 @@ App.views.operate = {
     const reading = Timing.readSnapshot({ ...App.lastSnapshot, clockMode: false, theme: App.theme() }, now);
     timeEl.textContent = reading.timer;
     timeEl.dataset.state = reading.state;
+    timeEl.classList.toggle('is-text', reading.mode === 'text'); // texto livre usa letra menor e quebra linhas
 
     const total = Timing.durationMs(run, svc);
     const elapsed = Timing.elapsedMs(run, now);
     const next = svc.items[run.index + 1];
+    const countdown = reading.mode === 'timer';
     const adj = run.adjMs ? ` (${run.adjMs > 0 ? '+' : '−'}${Timing.fmtDuration(Math.abs(run.adjMs) / 60000)})` : '';
-    $('#now-sub').textContent = `${Timing.fmtTimer(elapsed).replace('-', '')} de ${Timing.fmtTimer(total)}${adj}` + (next ? ` · depois: ${next.title || next.kind}` : ' · último momento');
+    const after = next ? `depois: ${next.title || next.kind}` : 'último momento';
+    $('#now-sub').textContent = countdown ? `${Timing.fmtTimer(elapsed).replace('-', '')} de ${Timing.fmtTimer(total)}${adj} · ${after}` : after;
 
     const row = $('#op-list .is-current');
     if (row) {
       row.querySelector('.rd-progress i').style.width = reading.pct * 100 + '%';
       const dur = row.querySelector('.rd-dur');
-      dur.textContent = run.running || elapsed > 0 ? reading.timer : Timing.fmtDuration(it.minutes);
+      if (countdown) dur.textContent = run.running || elapsed > 0 ? reading.timer : Timing.fmtDuration(it.minutes);
       dur.dataset.state = reading.state;
     }
     $('#op-meta').textContent = this.meta(svc, run, now);

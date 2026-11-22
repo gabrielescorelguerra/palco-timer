@@ -23,7 +23,11 @@
     { name: 'Ceia', minutes: 10, color: '#d18cff' },
     { name: 'Vídeo', minutes: 3, color: '#5cc8ff' },
     { name: 'Outro', minutes: 5, color: '#9aa0c8' },
+    // Momentos sem contagem regressiva: o palco mostra outra coisa no lugar do timer.
+    { name: 'Relógio', minutes: 0, color: '#4dd0e1', mode: 'clock' },   // hora atual
+    { name: 'Nomes', minutes: 0, color: '#f48fb1', mode: 'text' },      // um texto livre (nomes, versículo…)
   ];
+  const MODE_LABELS = { timer: 'Timer', clock: 'Relógio', text: 'Texto' };
   const FALLBACK_COLOR = '#9aa0c8';
 
   const FONTS = ['Montserrat', 'Inter', 'Oswald', 'Bebas Neue', 'Orbitron', 'Playfair Display', 'Arial', 'Georgia', 'Impact', 'Verdana', 'Trebuchet MS', 'Courier New', 'Segoe UI'];
@@ -70,6 +74,8 @@
     return '';
   }
 
+  /** Como o momento aparece no palco: 'timer' (contagem), 'clock' (hora atual) ou 'text' (texto livre). */
+  const modeOf = (kind) => (KINDS.find((k) => k.name === kind) || {}).mode || 'timer';
   const kindColor = (kind) => (KINDS.find((k) => k.name === kind) || {}).color || FALLBACK_COLOR;
 
   // ---------- componentes de tema ----------
@@ -218,7 +224,9 @@
     return {
       id: str(raw.id, 40) || uid(),
       kind,
+      mode: modeOf(kind), // sempre derivado do tipo, então nunca fica fora de sincronia
       title: str(raw.title, 120),
+      text: str(raw.text, 300),
       minutes: Math.round(num(raw.minutes, 0, 600, 5) * 10) / 10,
       note: str(raw.note, 200),
       color: color(raw.color, kindColor(kind)),
@@ -260,6 +268,7 @@
       index: num(raw.index, 0, 1000, 0),
       running: raw.running === true,
       clockMode: raw.clockMode === true,
+      resumeOnClock: raw.resumeOnClock === true,
       anchor: num(raw.anchor, 0, 1e15, 0),
       elapsedBase: num(raw.elapsedBase, 0, 1e9, 0),
       adjMs: num(raw.adjMs, -36e6, 36e6, 0),
@@ -309,7 +318,7 @@
 
   return {
     SCHEMA_VERSION, KINDS, FONTS, UI_THEMES, COMPONENT_TYPES, COMPONENT_NAMES,
-    uid, kindColor, imageSrc,
+    MODE_LABELS, uid, kindColor, modeOf, imageSrc,
     createComponent, normalizeComponent, normalizeTheme, themePresets, blankTheme,
     createItem, normalizeItem, normalizeService, createService, normalizeRun,
     defaultData, normalizeData,

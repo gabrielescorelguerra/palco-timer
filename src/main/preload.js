@@ -31,6 +31,14 @@ contextBridge.exposeInMainWorld('api', {
     export: (kind, value) => ipcRenderer.invoke('file:export', kind, value),
     import: (kind) => ipcRenderer.invoke('file:import', kind),
   },
+  remote: {
+    info: () => ipcRenderer.invoke('remote:info'),
+    configure: (cfg) => ipcRenderer.invoke('remote:configure', cfg),
+    newCode: () => ipcRenderer.invoke('remote:newCode'),
+    pushState: (state) => ipcRenderer.send('remote:state', state),
+    onStatus: subscribe('remote:status'),
+    onCommand: subscribe('remote:command'),
+  },
   ui: {
     menu: (items) => ipcRenderer.invoke('ui:menu', items),
     onNotice: subscribe('app:notice'),

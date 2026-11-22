@@ -185,21 +185,80 @@ test('passar rapidamente por um momento não o deixa em espera', () => {
   assert.equal(T.remainingMs(r, svc, 12 * MIN + 3000), 8 * MIN);
 });
 
-test('modo relógio: o palco mostra a hora atual e o painel segue contando', () => {
+// ---------- hora atual no palco: pausa o timer, como se fosse outro timer ----------
+test('hora atual no palco pausa o timer e, ao voltar, retoma de onde parou', () => {
   const at = new Date(2026, 0, 1, 20, 47, 30).getTime();
-  let r = T.toggleRun(T.initialRun(svc), at);
-  assert.equal(r.clockMode, false);
-  r = T.toggleClockMode(r);
+  let r = T.toggleRun(T.initialRun(svc), at - 5 * MIN);      // rodando há 5 min
+  r = T.toggleClockMode(r, at);
+  assert.equal(r.clockMode, true);
+  assert.equal(r.running, false);                            // pausou
+  assert.equal(T.elapsedMs(r, at + 10 * MIN), 5 * MIN);      // e não anda enquanto a hora está no palco
   const snap = T.snapshot(r, svc, theme);
-  assert.equal(snap.clockMode, true);
-  assert.equal(T.readSnapshot(snap, at).timer, '20:47');
+  assert.equal(T.readSnapshot(snap, at).timer, '20:47');     // o palco mostra a hora
   assert.equal(T.variables(snap, T.readSnapshot(snap, at), at).timer, '20:47'); // {{timer}} também
-  // a contagem continua correndo por baixo e o painel (clockMode desligado) a mostra
-  assert.equal(T.readSnapshot({ ...snap, clockMode: false }, at + 5000).timer, '19:55');
-  assert.equal(T.toggleClockMode(r).clockMode, false);
+  // o painel (sem o modo relógio) mostra o timer congelado
+  assert.equal(T.readSnapshot({ ...snap, clockMode: false }, at + 10 * MIN).timer, '15:00');
+
+  r = T.toggleClockMode(r, at + 10 * MIN);                   // volta ao timer
+  assert.equal(r.clockMode, false);
+  assert.equal(r.running, true);                             // retoma, porque estava rodando
+  assert.equal(T.remainingMs(r, svc, at + 11 * MIN), 14 * MIN);
 });
 
-test('o modo relógio sobrevive a trocar de momento', () => {
-  const r = T.gotoItem(T.toggleClockMode(T.initialRun(svc)), svc, 2, 0);
-  assert.equal(r.clockMode, true);
+test('se o timer já estava pausado, voltar da hora não o faz rodar', () => {
+  let r = T.initialRun(svc);
+  r = T.toggleClockMode(r, 0);
+  r = T.toggleClockMode(r, 1000);
+  assert.equal(r.running, false);
+});
+
+test('Iniciar com a hora no palco volta ao timer e o põe para rodar', () => {
+  let r = T.toggleClockMode(T.toggleRun(T.initialRun(svc), 0), 5000);
+  r = T.toggleRun(r, 9000);
+  assert.deepEqual([r.clockMode, r.running], [false, true]);
+  assert.equal(T.elapsedMs(r, 9000), 5000);                  // continua dos 5 s, sem perder nem ganhar
+});
+
+test('trocar de momento encerra a hora no palco e mantém o ritmo', () => {
+  let r = T.toggleClockMode(T.toggleRun(T.initialRun(svc), 0), 15 * MIN);
+  r = T.gotoItem(r, svc, 2, 16 * MIN);
+  assert.deepEqual([r.clockMode, r.running], [false, true]);  // estava rodando antes da hora → o novo roda
+  assert.deepEqual(T.parkedList(r, svc).map((p) => p.itemId), ['a']);   // e o louvor ficou em espera, pausado
+  assert.equal(T.parkedList(r, svc)[0].remainingMs, 5 * MIN);
+});
+
+// ---------- tipos de momento: relógio e texto no lugar do timer ----------
+const mixed = {
+  id: 's2', name: 'Culto', start: '19:30',
+  items: [
+    { id: 'a', kind: 'Louvor', mode: 'timer', title: 'Louvor', text: '', minutes: 20, note: '', color: '#111111' },
+    { id: 'n', kind: 'Nomes', mode: 'text', title: 'Aniversariantes', text: 'Maria\nJoão', minutes: 0, note: '', color: '#222222' },
+    { id: 'r', kind: 'Relógio', mode: 'clock', title: 'Hora', text: '', minutes: 0, note: '', color: '#333333' },
+  ],
+};
+
+test('momento de texto mostra o texto; de relógio mostra a hora; ambos sem alertas', () => {
+  const at = new Date(2026, 0, 1, 21, 5).getTime();
+  let r = T.gotoItem(T.toggleRun(T.initialRun(mixed), 0), mixed, 1, 0);
+  let snap = T.snapshot(r, mixed, theme);
+  let read = T.readSnapshot(snap, at + 60 * MIN);              // muito além do tempo previsto
+  assert.deepEqual([read.timer, read.mode, read.plain, read.state], ['Maria\nJoão', 'text', true, 'ok']);
+  r = T.gotoItem(r, mixed, 2, 0);
+  read = T.readSnapshot(T.snapshot(r, mixed, theme), at);
+  assert.deepEqual([read.timer, read.mode, read.state], ['21:05', 'clock', 'ok']);
+  assert.equal(T.readSnapshot(T.snapshot(r, mixed, theme), at + 60 * MIN).state, 'ok'); // uma hora depois, nada de estouro
+});
+
+test('relógio e texto nunca ficam "em espera" (não têm contagem para guardar)', () => {
+  let r = T.toggleRun(T.gotoItem(T.initialRun(mixed), mixed, 1, 0), 0);
+  r = T.gotoItem(r, mixed, 0, 5 * MIN);
+  assert.deepEqual(r.parked, []);
+});
+
+test('o timer interrompido por um momento de texto continua de onde parou', () => {
+  let r = T.toggleRun(T.initialRun(mixed), 0);
+  r = T.gotoItem(r, mixed, 1, 8 * MIN);                        // louvor aos 8 min → nomes
+  assert.equal(T.parkedList(r, mixed)[0].remainingMs, 12 * MIN);
+  r = T.gotoItem(r, mixed, 0, 9 * MIN);
+  assert.equal(T.remainingMs(r, mixed, 9 * MIN), 12 * MIN);
 });

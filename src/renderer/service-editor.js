@@ -26,8 +26,12 @@ App.views.serviceEditor = {
     $('#svc-start').onchange = (e) => { this.service().start = e.target.value; this.changed(); this.renderTimes(); };
     $('#svc-theme').onchange = (e) => { this.service().themeId = e.target.value; this.changed(); };
 
-    $('#svc-add').replaceChildren(...Model.KINDS.map((k) =>
-      h('button', { type: 'button', style: { '--mc': k.color }, onclick: () => this.addItem(k.name) }, h('span', { class: 'swatch' }), k.name)));
+    // momentos com contagem, e (em outro grupo) os que mostram outra coisa no lugar do timer
+    const addButton = (k) => h('button', { type: 'button', style: { '--mc': k.color }, onclick: () => this.addItem(k.name) }, h('span', { class: 'swatch' }), k.name);
+    $('#svc-add').replaceChildren(
+      ...Model.KINDS.filter((k) => !k.mode).map(addButton),
+      h('span', { class: 'add-sep', 'aria-hidden': 'true' }),
+      ...Model.KINDS.filter((k) => k.mode).map(addButton));
 
     App.on('data', (origin) => origin !== this && this.render());
     App.on('run', () => App.view === 'editar' && this.markCurrent());
@@ -141,7 +145,9 @@ App.views.serviceEditor = {
             onblur: (e) => { it.minutes = clampInput(e.target, 0, 600); this.changed(); this.renderTimes(); },
           }),
           h('span', { class: 'unit' }, 'min')),
-        h('input', { value: it.note, maxlength: 200, placeholder: 'Anotação', title: 'Aparece só para quem opera, não no palco', 'aria-label': 'Anotação (não aparece no palco)', oninput: (e) => { it.note = e.target.value; this.changed(); } }),
+        it.mode === 'text'
+          ? h('input', { class: 'item-text', value: it.text, maxlength: 300, placeholder: 'Texto no palco (ex.: nomes)', title: 'Este texto aparece no palco no lugar do timer', 'aria-label': 'Texto que aparece no palco', oninput: (e) => { it.text = e.target.value; this.changed(); } })
+          : h('input', { value: it.note, maxlength: 200, placeholder: 'Anotação', title: 'Aparece só para quem opera, não no palco', 'aria-label': 'Anotação (não aparece no palco)', oninput: (e) => { it.note = e.target.value; this.changed(); } }),
         iconButton('trash', `Remover “${it.title || it.kind}”`, () => this.removeItem(it), 'icon-btn icon-btn-danger'));
       this.bindDrag(row, it);
       return row;
@@ -171,6 +177,7 @@ App.views.serviceEditor = {
 
   setKind(it, kind) {
     if (it.color === Model.kindColor(it.kind)) it.color = Model.kindColor(kind); // cor personalizada é preservada
+    it.mode = Model.modeOf(kind);                                                  // o tipo define o que aparece no lugar do timer
     if (!it.title || it.title === it.kind) it.title = kind === 'Outro' ? '' : kind;
     it.kind = kind;
     this.changed();

@@ -95,8 +95,23 @@ test('tutorial: começa como não visto e só aceita booleano', () => {
   assert.equal(Model.normalizeData({ tutorialSeen: 'sim' }).tutorialSeen, false);
 });
 
-test('modo relógio do culto salvo é validado', () => {
-  assert.equal(Model.normalizeRun({ clockMode: true }).clockMode, true);
-  assert.equal(Model.normalizeRun({ clockMode: 'sim' }).clockMode, false);
-  assert.equal(Model.normalizeRun({}).clockMode, false);
+test('modo relógio e retomada do culto salvo são validados', () => {
+  const r = Model.normalizeRun({ clockMode: true, resumeOnClock: true });
+  assert.deepEqual([r.clockMode, r.resumeOnClock], [true, true]);
+  const bad = Model.normalizeRun({ clockMode: 'sim', resumeOnClock: 1 });
+  assert.deepEqual([bad.clockMode, bad.resumeOnClock], [false, false]);
+});
+
+test('tipos de momento: o modo vem sempre do tipo e o texto é limitado', () => {
+  assert.equal(Model.modeOf('Louvor'), 'timer');
+  assert.equal(Model.modeOf('Relógio'), 'clock');
+  assert.equal(Model.modeOf('Nomes'), 'text');
+  assert.equal(Model.modeOf('Algo inventado'), 'timer');
+  const it = Model.normalizeItem({ kind: 'Nomes', mode: 'timer', text: 'x'.repeat(999), minutes: 0 });
+  assert.equal(it.mode, 'text');            // não dá para "forçar" outro modo pelo arquivo
+  assert.equal(it.text.length, 300);
+  assert.equal(it.minutes, 0);
+  assert.equal(Model.createItem('Relógio').mode, 'clock');
+  assert.equal(Model.createItem('Relógio').minutes, 0);
+  assert.equal(Model.createItem('Palavra').mode, 'timer');
 });

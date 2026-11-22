@@ -19,6 +19,7 @@
   <div class="spacer"></div>
   <time id="clock" class="clock" title="Hora atual"></time>
   <div id="output" class="output" aria-live="polite"></div>
+  <button id="btn-remote" class="icon-btn" type="button" aria-haspopup="dialog"></button>
   <button id="btn-tutorial" class="icon-btn" type="button" title="Tutorial guiado" aria-label="Abrir o tutorial guiado"></button>
   <button id="btn-appearance" class="icon-btn" type="button" title="Aparência do aplicativo" aria-label="Aparência do aplicativo"></button>
 </header>
@@ -102,7 +103,7 @@
     </div>
 
     <div class="items-head" aria-hidden="true">
-      <span></span><span>Horário</span><span>Tipo</span><span>Cor</span><span>Título no palco</span><span>Duração</span><span>Anotação</span><span></span>
+      <span></span><span>Horário</span><span>Tipo</span><span>Cor</span><span>Título no palco</span><span>Duração</span><span>Anotação / texto</span><span></span>
     </div>
     <ol id="svc-items" class="items"></ol>
     <p id="svc-empty" class="empty" hidden>Nenhum momento ainda. Adicione o primeiro abaixo.</p>
@@ -155,16 +156,20 @@
   <aside class="panel props" id="props"></aside>
 </main>
 
+<dialog id="remote-dialog" class="dialog" aria-labelledby="remote-title"><div id="remote-body"></div></dialog>
+
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script src="../shared/model.js"></script>
 <script src="../shared/timing.js"></script>
+<script src="../shared/remote.js"></script>
 <script src="dom.js"></script>
 <script src="stage.js"></script>
 <script src="app.js"></script>
 <script src="operate.js"></script>
 <script src="service-editor.js"></script>
 <script src="theme-editor.js"></script>
+<script src="remote-panel.js"></script>
 <script src="tutorial.js"></script>
 </body>
 </html>

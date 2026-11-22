@@ -3,11 +3,13 @@ const path = require('path');
 const fs = require('fs');
 const Model = require('../shared/model');
 const { Store, writeAtomic } = require('./store');
+const { RemoteLink } = require('./remote');
 
 const RENDERER = path.join(__dirname, '..', 'renderer');
 const PRELOAD = path.join(__dirname, 'preload.js');
 
 let store;
+let remote; // ligação com o servidor de ponte (controle pelo celular)
 let control = null;
 let stageWin = null;
 let lastSnapshot = null;
@@ -139,6 +141,19 @@ function createControl(notice) {
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const fromControl = (e) => control && e.sender === control.webContents;
 
+// ---------- controle remoto pelo celular ----------
+const MAX_REMOTE_STATE_CHARS = 60 * 1024;
+ipcMain.handle('remote:info', (e) => (fromControl(e) ? remote.info() : null));
+ipcMain.handle('remote:configure', (e, cfg) => {
+  if (!fromControl(e) || !isObj(cfg)) return { error: 'Pedido inválido.' };
+  return remote.configure({ serverUrl: String(cfg.serverUrl || ''), enabled: cfg.enabled === true });
+});
+ipcMain.handle('remote:newCode', (e) => { if (fromControl(e)) remote.newCode(); });
+ipcMain.on('remote:state', (e, state) => {
+  if (!fromControl(e) || !isObj(state) || JSON.stringify(state).length > MAX_REMOTE_STATE_CHARS) return;
+  remote.pushState(state);
+});
+
 ipcMain.handle('data:load', (e) => (fromControl(e) ? store.current : null));
 ipcMain.on('data:save', (e, data) => { if (fromControl(e) && isObj(data)) store.save(data); });
 
@@ -265,9 +280,13 @@ app.whenReady().then(() => {
   }
   buildMenu();
   createControl(loaded.notice);
+  remote = new RemoteLink(path.join(app.getPath('userData'), 'remote.json'));
+  remote.on('status', (info) => control && !control.isDestroyed() && control.webContents.send('remote:status', info));
+  remote.on('command', (cmd) => control && !control.isDestroyed() && control.webContents.send('remote:command', cmd));
+  remote.start();
   screen.on('display-added', notifyStatus);
   screen.on('display-removed', notifyStatus);
 });
 
-app.on('before-quit', () => store && store.flush());
+app.on('before-quit', () => { if (remote) remote.stop(); if (store) store.flush(); });
 app.on('window-all-closed', () => app.quit());

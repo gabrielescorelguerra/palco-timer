@@ -38,7 +38,7 @@ const TOUR_STEPS = [
   },
   {
     section: 'Operar', view: 'operar', target: '#op-clock', title: 'Hora atual no lugar do timer',
-    body: ['Em momentos **sem contagem** (uma ministração livre, por exemplo), clique aqui para o palco mostrar a **hora atual** onde estaria o timer. Clique de novo para voltar à contagem. O tempo do momento continua correndo por baixo, e a tecla **H** faz o mesmo.'],
+    body: ['Clique aqui para o palco mostrar a **hora atual** no lugar do timer. É como um outro timer: o do momento **fica pausado** e, ao voltar, **retoma de onde parou**. A tecla **H** faz o mesmo.', 'Para um momento que só mostra a hora, adicione um **Relógio** ao roteiro (na tela Culto).'],
   },
   {
     section: 'Operar', view: 'operar', target: '#op-adjust', title: 'Ajustar o tempo',
@@ -92,7 +92,10 @@ const TOUR_STEPS = [
   },
   {
     section: 'Culto', view: 'editar', target: '.add-bar', place: 'top', title: 'Adicionar momentos',
-    body: ['Um clique em **Louvor**, **Oração**, **Palavra** etc. acrescenta o momento já com uma duração e uma cor sugeridas. Depois é só ajustar.'],
+    body: [
+      'Um clique em **Louvor**, **Oração**, **Palavra** etc. acrescenta o momento já com uma duração e uma cor sugeridas. Depois é só ajustar.',
+      'Depois do traço ficam os momentos **sem contagem**, que mostram outra coisa no lugar do timer: **Relógio** (a hora atual) e **Nomes** (um texto livre, como nomes de aniversariantes ou um versículo — escreva o texto na própria linha).',
+    ],
   },
   {
     section: 'Culto', view: 'editar', target: '.panel', place: 'left', title: 'Avisos prontos',
@@ -128,6 +131,13 @@ const TOUR_STEPS = [
   },
 
   // ---------- Geral ----------
+  {
+    section: 'Geral', view: 'operar', target: '#btn-remote', place: 'bottom', title: 'Controle pelo celular',
+    body: [
+      'Este botão abre a janela do **controle remoto**. Ela mostra um **código de 6 letras** e um **QR code**: aponte a câmera do celular para o QR (ou abra o seu site e digite o código) e o celular vira um controle do timer.',
+      'O que for tocado no celular — iniciar, pausar, trocar de momento, retomar, ajustar o tempo, mostrar a hora, enviar avisos — acontece aqui na hora. Na primeira vez, informe o endereço do site que você publicou (veja a pasta **server** do projeto).',
+    ],
+  },
   {
     section: 'Geral', view: 'operar', target: '#btn-appearance', place: 'bottom', title: 'Aparência do aplicativo',
     body: ['Escolha entre seis aparências para o painel de controle: **Noturno**, **Grafite** (cinza escuro), **Preto**, **Verbo da Vida**, **Claro** e **Claro quente**. Isso muda só o painel; o telão continua com o tema do culto.'],
