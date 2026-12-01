@@ -151,6 +151,7 @@
     if (!state) return;
     const s = state;
     $('service').textContent = s.serviceName;
+    renderServices(s);
     $('ends').textContent = s.endsAt ? `término previsto ${s.endsAt}` : '';
     const cur = s.items[s.index];
     $('kind').textContent = cur ? cur.kind : '';
@@ -176,6 +177,20 @@
     renderMessages(s);
     renderRundown(s);
     tick();
+  }
+
+  /** Com mais de um culto cadastrado, o nome vira um seletor para trocar de culto. */
+  function renderServices(s) {
+    const pick = $('service-pick');
+    const many = (s.services || []).length > 1;
+    pick.hidden = !many;
+    $('service').hidden = many;
+    if (!many) return;
+    pick.replaceChildren(...s.services.map((x) => {
+      const o = el('option', { value: x.id }, x.name);
+      o.selected = x.id === s.serviceId;
+      return o;
+    }));
   }
 
   function playIcon(running) {
@@ -252,6 +267,15 @@
   });
   $('code').addEventListener('input', (e) => { e.target.value = formatCodeInput(e.target.value); });
 
+  $('service-pick').addEventListener('change', (e) => {
+    const id = e.target.value;
+    // trocar de culto zera o timer: pede confirmação se o atual já começou
+    if (state && state.started && !confirm('O culto atual já começou. Trocar de culto zera o timer. Continuar?')) {
+      e.target.value = state.serviceId;
+      return;
+    }
+    command({ cmd: 'service', serviceId: id });
+  });
   $('play').onclick = () => command({ cmd: 'toggle' });
   $('next').onclick = () => command({ cmd: 'next' });
   $('prev').onclick = () => command({ cmd: 'prev' });

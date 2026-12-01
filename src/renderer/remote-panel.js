@@ -35,13 +35,14 @@ App.views.remote = {
 
   push() {
     if (!this.online) return;
-    api.remote.pushState(Remote.buildState(App.run, App.service(), App.theme(), App.data.messages, Date.now()));
+    api.remote.pushState(Remote.buildState(App.run, App.service(), App.theme(), App.data.messages, Date.now(), App.data.services));
   },
 
   /** Comando vindo do celular: é validado de novo aqui e vira a mesma ação do botão correspondente. */
   onCommand(raw) {
     const cmd = Remote.parseCommand(raw);
     if (!cmd) return;
+    if (cmd.cmd === 'service') { App.selectService(cmd.serviceId); return; } // o celular já confirmou, se o culto estava em andamento
     App.setRun(Remote.applyCommand(App.run, App.service(), cmd, Date.now()));
   },
 

@@ -70,6 +70,9 @@ test('comandos: só as ações previstas, com argumentos validados', () => {
   assert.equal(R.parseCommand({ cmd: 'goto' }), null);
   assert.equal(R.parseCommand({ cmd: 'goto', itemId: 'x'.repeat(41) }), null);
   assert.deepEqual(R.parseCommand({ cmd: 'adjust', minutes: -5 }), { cmd: 'adjust', minutes: -5 });
+  assert.deepEqual(R.parseCommand({ cmd: 'service', serviceId: 'abc' }), { cmd: 'service', serviceId: 'abc' });
+  assert.equal(R.parseCommand({ cmd: 'service' }), null);
+  assert.equal(R.parseCommand({ cmd: 'service', serviceId: 42 }), null);
   assert.equal(R.parseCommand({ cmd: 'adjust', minutes: 600 }), null);   // só os passos oferecidos
   assert.equal(R.parseCommand({ cmd: 'adjust', minutes: '1' }), null);
   assert.deepEqual(R.parseCommand({ cmd: 'message', text: '  Oi  ' }), { cmd: 'message', text: 'Oi' });
@@ -106,7 +109,11 @@ test('comando para item que não existe é ignorado', () => {
 test('estado enviado ao celular traz tudo pronto para exibir', () => {
   let run = T.toggleRun(T.initialRun(svc), 0);
   run = T.gotoItem(run, svc, 1, 12 * MIN);
-  const s = R.buildState(run, svc, { warnSeconds: 90 }, ['Encerrar', '  ', 'Acelerar'], 12 * MIN);
+  const other = { id: 's9', name: 'Culto de quinta', items: [] };
+  const s = R.buildState(run, svc, { warnSeconds: 90 }, ['Encerrar', '  ', 'Acelerar'], 12 * MIN, [svc, other]);
+  assert.deepEqual(s.services, [{ id: 's1', name: 'Culto' }, { id: 's9', name: 'Culto de quinta' }]);
+  assert.equal(s.serviceId, 's1');
+  assert.equal(s.started, true);
   assert.equal(s.serviceName, 'Culto');
   assert.deepEqual(s.items.map((i) => [i.id, i.title, i.at]), [['a', 'Louvor', '19:30'], ['b', 'Oração', '19:50'], ['c', 'Palavra', '19:53']]);
   assert.equal(s.itemId, 'b');

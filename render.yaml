@@ -1,0 +1,13 @@
+# Publica o servidor de ponte no Render: https://render.com → New → Blueprint → escolha este repositório.
+services:
+  - type: web
+    name: palco-timer
+    runtime: node
+    rootDir: server
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /healthz
+    plan: free
+    envVars:
+      - key: TRUST_PROXY
+        value: "1"

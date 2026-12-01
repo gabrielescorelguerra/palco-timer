@@ -92,6 +92,8 @@ input, select, textarea { width: 100%; padding: 7px 9px; border: 1px solid var(-
 input::placeholder, textarea::placeholder { color: color-mix(in srgb, var(--text-2) 70%, transparent); }
 input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 select { cursor: pointer; }
+/* a lista aberta do seletor usa as cores da aparência (antes ficava com texto branco sobre fundo branco) */
+select option, select optgroup { background-color: var(--surface); color: var(--text); }
 textarea { resize: vertical; }
 input[type=checkbox] { width: 15px; height: 15px; margin: 0; accent-color: var(--accent-strong); }
 input[type=range] { padding: 0; border: 0; background: none; accent-color: var(--accent-strong); }

@@ -8,7 +8,7 @@ celular (abre o site) ──▶  servidor de ponte  ◀── app Palco Timer (c
 
 - O **app** abre uma conexão de saída até o servidor. Não é preciso abrir portas no roteador da igreja.
 - O **celular** abre o site, que mostra a tela de controle. Ele entra pelo **QR code** ou digitando o **código de 6 letras** que aparece no app.
-- Tudo que for tocado no celular (iniciar, pausar, trocar de momento, retomar, ajustar o tempo, hora atual, avisos) vira um comando enviado ao app, que o valida e aplica.
+- Tudo que for tocado no celular (iniciar, pausar, trocar de momento ou de culto, retomar, ajustar o tempo, hora atual, avisos) vira um comando enviado ao app, que o valida e aplica.
 - O servidor **não guarda nada**: nem cultos, nem temas, nem arquivos. Só junta quem tem o mesmo código e repassa mensagens. Tudo fica na memória.
 
 ## Onde publicar
@@ -17,7 +17,7 @@ O servidor precisa ficar ligado e aceitar **WebSocket**. Sites estáticos (GitHu
 
 | Opção | Como |
 |---|---|
-| **Render** (tem plano gratuito) | *New → Web Service*, aponte para o repositório, *Root Directory*: `server`, *Build*: `npm install`, *Start*: `npm start`. |
+| **Render** (tem plano gratuito) | Mais fácil: *New → Blueprint*, escolha o repositório e o branch; o arquivo `render.yaml` da raiz já traz tudo configurado. Ou manualmente: *New → Web Service*, *Root Directory* `server`, *Build* `npm install`, *Start* `npm start`, variável `TRUST_PROXY=1`. |
 | **Fly.io / Railway** | Use o `Dockerfile` desta pasta. |
 | **VPS** (qualquer provedor) | Veja "Em um servidor próprio", abaixo. |
 

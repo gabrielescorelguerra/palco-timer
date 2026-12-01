@@ -94,6 +94,10 @@
     switch (raw.cmd) {
       case 'toggle': case 'next': case 'prev': case 'reset': case 'clock': case 'clearMessage':
         return { cmd: raw.cmd };
+      case 'service': {
+        const serviceId = id(raw.serviceId);
+        return serviceId ? { cmd: 'service', serviceId } : null;
+      }
       case 'goto': case 'dropParked': {
         const itemId = id(raw.itemId);
         return itemId ? { cmd: raw.cmd, itemId } : null;
@@ -124,6 +128,7 @@
       case 'message': return Timing.setMessage(run, cmd.text, now);
       case 'clearMessage': return Timing.setMessage(run, '', now);
       case 'dropParked': return Timing.dropParked(run, cmd.itemId);
+      case 'service': return run; // trocar de culto muda mais que o run: quem chama trata (ver remote-panel.js)
       default: return run;
     }
   }
@@ -133,12 +138,15 @@
    * Retrato do culto para a tela do celular. Os tempos vão já calculados (restante, decorrido):
    * o celular só conta a partir do instante em que recebe, sem depender do relógio dele.
    */
-  function buildState(run, service, theme, messages, now) {
+  function buildState(run, service, theme, messages, now, services = []) {
     const starts = Timing.plannedStarts(service);
     const item = service.items[run.index];
     const forecast = Timing.forecastEnd(run, service, now);
     return {
       serviceName: service.name,
+      serviceId: service.id,
+      services: services.map((s) => ({ id: s.id, name: s.name })),
+      started: Timing.hasStarted(run),
       items: service.items.map((it, i) => ({
         id: it.id, kind: it.kind, mode: it.mode || 'timer', title: it.title || it.kind, minutes: it.minutes, color: it.color, note: it.note,
         at: starts ? Timing.fmtHHMM(starts[i]) : '',
