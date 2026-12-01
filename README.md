@@ -64,4 +64,4 @@ server/            servidor de ponte + a página do celular (veja server/README.
 
 ### Dados do usuário
 
-Ficam na pasta de dados do app (`%APPDATA%/palco-timer` no Windows, `~/Library/Application Support/palco-timer` no macOS): `palco-data.json`, `palco-data.bak.json`, a posição da janela do palco e as imagens importadas em `media/`. Imagens que deixam de ser usadas não são apagadas automaticamente.
+Ficam na pasta de dados do app, **fora da pasta do projeto**: `%APPDATA%\palco-timer` no Windows, `~/Library/Application Support/palco-timer` no macOS e `~/.config/palco-timer` no Linux. É a mesma pasta em `npm start` e no instalador, então baixar uma versão nova, clonar de novo ou apagar o projeto não apaga seus cultos e temas. Para fazer uma cópia de segurança, copie essa pasta. Nela ficam: `palco-data.json`, `palco-data.bak.json`, a posição da janela do palco e as imagens importadas em `media/`. Imagens que deixam de ser usadas não são apagadas automaticamente.

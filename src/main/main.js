@@ -14,6 +14,10 @@ let control = null;
 let stageWin = null;
 let lastSnapshot = null;
 
+// Pasta de dados fixa: o mesmo caminho em `npm start`, no instalador e entre versões,
+// então atualizar o app nunca "perde" cultos e temas (ver README, "Dados do usuário").
+if (!app.commandLine.hasSwitch('user-data-dir')) app.setPath('userData', path.join(app.getPath('appData'), 'palco-timer'));
+
 // Duas instâncias gravando o mesmo arquivo apagariam o trabalho uma da outra.
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', () => {
