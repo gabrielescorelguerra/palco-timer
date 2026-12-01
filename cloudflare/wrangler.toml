@@ -1,0 +1,18 @@
+# Servidor de ponte do Palco Timer na Cloudflare. Veja README.md desta pasta.
+name = "palco-timer"
+main = "src/worker.js"
+compatibility_date = "2025-09-01"
+
+# A tela do celular é a mesma do servidor Node: a pasta server/web.
+[assets]
+directory = "../server/web"
+
+# Um único Durable Object junta o app e os celulares pelo código.
+[[durable_objects.bindings]]
+name = "HUB"
+class_name = "Hub"
+
+# "new_sqlite_classes" é o tipo aceito no plano gratuito.
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Hub"]

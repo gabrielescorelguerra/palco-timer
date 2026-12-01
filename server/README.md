@@ -17,6 +17,7 @@ O servidor precisa ficar ligado e aceitar **WebSocket**. Sites estáticos (GitHu
 
 | Opção | Como |
 |---|---|
+| **Cloudflare** (gratuito, não hiberna) | Versão em Worker na pasta [`cloudflare/`](../cloudflare/README.md), com deploy direto do GitHub. |
 | **Render** (tem plano gratuito) | Mais fácil: *New → Blueprint*, escolha o repositório e o branch; o arquivo `render.yaml` da raiz já traz tudo configurado. Ou manualmente: *New → Web Service*, *Root Directory* `server`, *Build* `npm install`, *Start* `npm start`, variável `TRUST_PROXY=1`. |
 | **Fly.io / Railway** | Use o `Dockerfile` desta pasta. |
 | **VPS** (qualquer provedor) | Veja "Em um servidor próprio", abaixo. |

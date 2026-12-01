@@ -28,7 +28,8 @@ Instaladores: `npm run dist` (sistema atual) ou o workflow **Gerar instaladores*
 
 ```bash
 npm test        # testes das regras de dados, de tempo e do controle remoto (node:test)
-(cd server && npm install && npm test)   # testes do servidor de ponte
+(cd server && npm install && npm test)           # testes do servidor de ponte (Node)
+(cd cloudflare && npm install && npm test)       # os mesmos cenários no Worker, em motor local da Cloudflare
 ```
 
 ### Estrutura
@@ -50,7 +51,8 @@ src/
     timer.html     janela do palco (timer.js)
     stage.js       desenha um tema a partir de um snapshot (palco, preview e editor)
 test/              testes de model, timing e remote
-server/            servidor de ponte + a página do celular (veja server/README.md)
+server/            servidor de ponte (Node) + a página do celular (veja server/README.md)
+cloudflare/        o mesmo servidor de ponte como Worker da Cloudflare (veja cloudflare/README.md)
 ```
 
 ### Decisões
