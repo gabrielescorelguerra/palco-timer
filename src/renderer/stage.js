@@ -14,7 +14,7 @@
 
   const fontStack = (f) => `'${f}', 'Segoe UI', Arial, sans-serif`;
   const u = (n) => `calc(var(--u) * ${n || 0})`;
-  const cssUrl = (src) => `url("${src.replace(/["\\\n\r]/g, encodeURIComponent)}")`;
+  const cssUrl = (src) => `url("${Media.url(src).replace(/["\\\n\r]/g, encodeURIComponent)}")`;
   const usesMessage = (c) => c.type === 'text' && /\{\{\s*message\s*\}\}/.test(c.text);
   // textos que mudam quando o momento muda (o relógio e o timer mudam o tempo todo e não animam)
   const usesMoment = (c) => c.type === 'text' && /\{\{\s*(title|kind|next|nextkind|note|service|index|total)\s*\}\}/.test(c.text);
@@ -78,7 +78,8 @@
         Object.assign(s, { background: c.track, borderRadius: c.radius >= 50 ? '999px' : u(c.radius / 10) });
       } else if (c.type === 'image') {
         Object.assign(en.inner.style, { objectFit: c.fit, borderRadius: u(c.radius) });
-        if (en.inner.getAttribute('src') !== c.src) c.src ? en.inner.setAttribute('src', c.src) : en.inner.removeAttribute('src');
+        const shown = Media.url(c.src);
+        if (en.inner.getAttribute('src') !== shown) shown ? en.inner.setAttribute('src', shown) : en.inner.removeAttribute('src');
         en.el.classList.toggle('is-empty', editor && !c.src);
       } else if (c.type === 'shape') {
         Object.assign(s, { borderRadius: u(c.radius), border: c.borderWidth ? `${u(c.borderWidth)} solid ${c.borderColor}` : 'none' });

@@ -443,7 +443,7 @@ App.views.themeEditor = {
 
     if (c.type === 'image') {
       out.push(Field.group('Imagem',
-        h('div', { class: 'image-preview', style: { backgroundImage: c.src ? `url("${c.src}")` : 'none' } }),
+        h('div', { class: 'image-preview', style: { backgroundImage: c.src ? `url("${Media.url(c.src)}")` : 'none' } }),
         h('div', { class: 'row' },
           h('button', { type: 'button', onclick: () => this.pickImage((url) => { c.src = url; }) }, c.src ? 'Trocar imagem…' : 'Escolher imagem…'),
           c.src ? h('button', { type: 'button', class: 'btn-ghost', onclick: () => { c.src = ''; this.changed(true); } }, 'Remover') : null),
@@ -481,7 +481,7 @@ App.views.themeEditor = {
         Field.check(b, 'gradient', 'Degradê', rebuild),
         h('div', { class: 'grid-2' }, Field.color(b, 'color', b.gradient ? 'Cor inicial' : 'Cor', update), b.gradient ? Field.color(b, 'color2', 'Cor final', update) : null),
         b.gradient ? Field.range(b, 'angle', 'Direção', 0, 360, update, '°') : null,
-        h('div', { class: 'image-preview', style: { backgroundImage: b.image ? `url("${b.image}")` : 'none' } }),
+        h('div', { class: 'image-preview', style: { backgroundImage: b.image ? `url("${Media.url(b.image)}")` : 'none' } }),
         h('div', { class: 'row' },
           h('button', { type: 'button', onclick: () => this.pickImage((url) => { b.image = url; }) }, b.image ? 'Trocar imagem de fundo…' : 'Imagem de fundo…'),
           b.image ? h('button', { type: 'button', class: 'btn-ghost', onclick: () => { b.image = ''; this.changed(true); } }, 'Remover') : null),
