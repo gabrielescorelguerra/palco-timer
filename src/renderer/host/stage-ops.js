@@ -8,6 +8,8 @@
   const { availableMonitors, primaryMonitor } = T.window;
   const LABEL = 'stage';
   const BOUNDS_FILE = 'timer-window.json';
+  // Windows: sem isto o WebView2 atrasa os timers de janelas minimizadas/cobertas e o controle remoto perde o batimento.
+  const BROWSER_ARGS = '--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows';
   const DEFAULT_SIZE = { width: 960, height: 540 };
 
   const get = () => T.window.Window.getByLabel(LABEL);
@@ -52,6 +54,7 @@
     const win = new WebviewWindow(LABEL, {
       url: 'renderer/timer.html', title: 'Palco Timer — Palco', width: DEFAULT_SIZE.width, height: DEFAULT_SIZE.height,
       minWidth: 320, minHeight: 180, backgroundColor: '#000000', visible: false, dragDropEnabled: false,
+      additionalBrowserArgs: BROWSER_ARGS, // igual à janela de controle (o WebView2 exige o mesmo ambiente nas duas)
     });
     await new Promise((resolve, reject) => { win.once('tauri://created', resolve); win.once('tauri://error', (e) => reject(new Error(String(e.payload)))); });
     if (bounds) {

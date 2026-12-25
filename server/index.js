@@ -18,7 +18,7 @@ const MAX_STATE_BYTES = 64 * 1024;       // estado enviado pelo app
 const MAX_COMMAND_BYTES = 1024;          // comando enviado pelo celular
 const MAX_CLIENTS_PER_ROOM = 20;
 const MAX_ROOMS = 2000;
-const ROOM_GRACE_MS = 6 * 60 * 60 * 1000; // sala sem app conectado é esquecida após 6 h
+const ROOM_GRACE_MS = 14 * 24 * 60 * 60 * 1000; // sala sem app conectado é esquecida após 14 dias
 const HEARTBEAT_MS = 25000;
 
 const WEB_FILES = {

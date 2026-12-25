@@ -18,15 +18,22 @@ const KEY_RE = /^[0-9a-f]{32}$/;
 const MAX_MESSAGE = 64 * 1024;        // estado enviado pelo app
 const MAX_COMMAND = 1024;             // comando enviado pelo celular
 const MAX_CLIENTS_PER_ROOM = 20;
-const ROOM_GRACE_MS = 6 * 60 * 60 * 1000; // código sem app conectado é esquecido após 6 h
+const ROOM_GRACE_MS = 14 * 24 * 60 * 60 * 1000; // código sem app conectado é esquecido após 14 dias (o celular guarda o código)
 const BURST = 15;                     // comandos por segundo, por celular
+
+// Onde criar o Hub: perto de quem o usa. Cada comando do celular vai até ele e volta, então um Hub do outro lado do
+// mundo soma centenas de milissegundos a cada toque. A dica só vale na CRIAÇÃO do objeto (a primeira conexão decide);
+// por isso o nome inclui a versão: mudar o nome cria um Hub novo, já no lugar certo.
+const HUB_NAME = 'hub-v2';
+const HINTS = { SA: 'sam', NA: 'enam', EU: 'weur', AS: 'apac', OC: 'oc', AF: 'afr' };
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === '/ws') {
       if (request.headers.get('Upgrade') !== 'websocket') return new Response('Esperava uma conexão WebSocket', { status: 426 });
-      return env.HUB.get(env.HUB.idFromName('hub')).fetch(request);
+      const hint = HINTS[request.cf && request.cf.continent];
+      return env.HUB.get(env.HUB.idFromName(HUB_NAME), hint ? { locationHint: hint } : undefined).fetch(request);
     }
     if (url.pathname === '/healthz') return new Response('ok');
     return new Response('Não encontrado', { status: 404 }); // a tela do celular é entregue pelos assets, antes de chegar aqui
@@ -207,7 +214,7 @@ export class Hub extends DurableObject {
     }
   }
 
-  /** Limpeza: esquece códigos cujo app não aparece há mais de 6 h. */
+  /** Limpeza: esquece códigos cujo app não aparece há mais de 14 dias. */
   async alarm() {
     const now = Date.now();
     const rooms = this.rooms();

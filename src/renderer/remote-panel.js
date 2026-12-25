@@ -30,7 +30,7 @@ App.views.remote = {
   schedulePush() {
     if (!this.online) return;
     clearTimeout(this.pushTimer);
-    this.pushTimer = setTimeout(() => this.push(), 100); // agrupa várias mudanças seguidas
+    this.pushTimer = setTimeout(() => this.push(), 30); // agrupa várias mudanças seguidas
   },
 
   push() {

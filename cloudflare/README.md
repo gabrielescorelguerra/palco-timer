@@ -58,7 +58,7 @@ Em **Workers & Pages → seu Worker → Settings → Domains & Routes**, adicion
 
 ## Segurança
 
-Igual ao servidor Node (veja `server/README.md`): código de 6 letras sorteado de forma segura, bloqueio por endereço depois de poucas tentativas erradas, chave secreta que impede outro app de "roubar" um código, e o app só aceita comandos de timer (nunca edita cultos ou temas). Códigos cujo app não aparece há mais de 6 horas são esquecidos.
+Igual ao servidor Node (veja `server/README.md`): código de 6 letras sorteado de forma segura, bloqueio por endereço depois de poucas tentativas erradas, chave secreta que impede outro app de "roubar" um código, e o app só aceita comandos de timer (nunca edita cultos ou temas). Códigos cujo app não aparece há mais de 14 dias são esquecidos.
 
 ## Diferenças em relação ao servidor Node
 

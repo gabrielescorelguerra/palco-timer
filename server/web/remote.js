@@ -18,6 +18,12 @@
   let closedByUs = false;
   let joinedOnce = false;     // já entrou com este código nesta visita (então o código é bom)
   let waits = 0;              // quantas vezes esperamos o app voltar, para aumentar o intervalo
+  let waitingApp = false;     // esperando o app voltar (há uma nova tentativa agendada)
+  let trusted = false;        // o código veio do QR ou do que ficou salvo (não foi digitado agora)
+  let pingTimer = 0;
+  let pongTimer = 0;
+  let confirmed = null;       // último estado confirmado pelo app, enquanto mostramos um palpite (ver optimisticToggle)
+  let undoTimer = 0;
 
   // ---------- util ----------
   const pad = (n) => String(n).padStart(2, '0');
@@ -50,15 +56,17 @@
   function readInitialCode() {
     const fromUrl = normalizeCode(new URLSearchParams(location.search).get('c'));
     if (fromUrl) history.replaceState(null, '', location.pathname); // tira o código da barra de endereço
-    if (CODE_RE.test(fromUrl)) return fromUrl;
-    try { const saved = normalizeCode(localStorage.getItem(STORAGE_KEY)); if (CODE_RE.test(saved)) return saved; } catch { /* armazenamento bloqueado */ }
+    if (CODE_RE.test(fromUrl)) { trusted = true; return fromUrl; }
+    try { const saved = normalizeCode(localStorage.getItem(STORAGE_KEY)); if (CODE_RE.test(saved)) { trusted = true; return saved; } } catch { /* armazenamento bloqueado */ }
     return '';
   }
 
   // ---------- telas ----------
   function showJoin(error) {
     closedByUs = true;
+    waitingApp = false;
     clearTimeout(retryTimer);
+    stopBeat();
     if (ws) ws.close();
     $('remote').hidden = true;
     $('join').hidden = false;
@@ -81,19 +89,55 @@
   // ---------- conexão ----------
   function connect() {
     closedByUs = false;
+    waitingApp = false;
     clearTimeout(retryTimer);
+    stopBeat();
+    if (ws) { const old = ws; ws = null; old.onclose = null; try { old.close(); } catch { /* já fechada */ } }
     setLink('wait', 'Conectando…');
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
     ws = new WebSocket(`${proto}://${location.host}/ws`);
     const mine = ws;
-    ws.onopen = () => { retry = 0; mine.send(JSON.stringify({ t: 'join', code })); };
+    ws.onopen = () => { retry = 0; mine.send(JSON.stringify({ t: 'join', code })); startBeat(mine); };
     ws.onmessage = (ev) => { if (mine === ws) onMessage(ev.data); };
     ws.onclose = () => {
       if (mine !== ws || closedByUs) return;
-      hostOnline = false;
-      setLink('wait', 'Sem conexão. Tentando de novo…');
-      retryTimer = setTimeout(connect, Math.min(10000, 800 * 2 ** retry++));
+      lost('Sem conexão. Tentando de novo…');
     };
+  }
+
+  /** A conexão caiu (ou morreu sem avisar): tenta de novo, rápido nas primeiras vezes. */
+  function lost(message) {
+    stopBeat();
+    hostOnline = false;
+    setLink('wait', message);
+    clearTimeout(retryTimer);
+    retryTimer = setTimeout(connect, Math.min(8000, 400 * 2 ** retry++));
+  }
+
+  // ---------- batimento ----------
+  // Celular que bloqueia a tela ou troca de rede costuma ficar com a conexão "meio aberta": o navegador
+  // ainda a vê como ativa, mas nada passa. Um ping periódico (o servidor responde na hora) revela isso.
+  const PING_MS = 20000;
+  function stopBeat() { clearInterval(pingTimer); clearTimeout(pongTimer); pingTimer = 0; pongTimer = 0; }
+  function startBeat(sock) { stopBeat(); pingTimer = setInterval(() => probe(sock, 8000), PING_MS); }
+  function probe(sock, waitMs) {
+    if (sock !== ws || sock.readyState !== 1) return;
+    try { sock.send('{"t":"ping"}'); } catch { return; }
+    clearTimeout(pongTimer);
+    pongTimer = setTimeout(() => {
+      if (sock !== ws) return;
+      ws = null; sock.onclose = null; // não espera o navegador perceber: descarta e reconecta já
+      try { sock.close(); } catch { /* já fechada */ }
+      retry = 0;
+      lost('Reconectando…');
+    }, waitMs);
+  }
+  /** Voltou à tela ou à rede: confere a conexão na hora em vez de esperar o próximo batimento. */
+  function wake() {
+    if (!code) return;
+    if (waitingApp) { retry = 0; connect(); return; }
+    if (closedByUs) return;
+    if (!ws || ws.readyState > 1) { retry = 0; connect(); } else probe(ws, 3000);
   }
 
   function onMessage(data) {
@@ -110,11 +154,13 @@
         break;
       case 'host_online': hostOnline = true; setLink('on', ''); break;
       case 'host_offline': hostOnline = false; setLink('wait', 'O app desconectou. Aguardando ele voltar…'); break;
-      case 'state': state = msg.s; receivedAt = performance.now(); render(); break;
+      case 'pong': clearTimeout(pongTimer); break;
+      case 'state': confirmed = null; clearTimeout(undoTimer); state = msg.s; receivedAt = performance.now(); render(); break;
       case 'error':
         if (msg.e === 'not_found') {
           // se já havíamos entrado, o servidor apenas reiniciou e o app ainda não voltou: espera em vez de desistir
           if (joinedOnce) waitForApp('O servidor reiniciou. Aguardando o app voltar…');
+          else if (trusted && waits < 6) waitForApp('Aguardando o app abrir…'); // código salvo: o app pode só não ter voltado ainda
           else { try { localStorage.removeItem(STORAGE_KEY); } catch { /* ignora */ } showJoin('Código não encontrado. Confira as letras no app.'); }
         } else if (msg.e === 'revoked') {
           try { localStorage.removeItem(STORAGE_KEY); } catch { /* ignora */ }
@@ -134,6 +180,8 @@
   /** O código é bom, mas o app ainda não está lá: tenta de novo com intervalos crescentes (2 s, 4 s… até 20 s). */
   function waitForApp(message, minMs = 0) {
     closedByUs = true; // a queda que o servidor provoca em seguida não deve disparar outra reconexão
+    waitingApp = true;
+    stopBeat();
     hostOnline = false;
     setLink('wait', message);
     clearTimeout(retryTimer);
@@ -141,9 +189,31 @@
   }
 
   function command(c) {
-    if (!ws || ws.readyState !== 1 || !hostOnline) return;
+    if (!ws || ws.readyState !== 1 || !hostOnline) return false;
     buzz();
     ws.send(JSON.stringify({ t: 'cmd', c }));
+    return true;
+  }
+
+  /**
+   * Iniciar/pausar responde na hora no celular, sem esperar a volta pelo servidor e pelo app.
+   * É um palpite: o estado de verdade chega logo depois e o substitui; se não chegar em 3 s, volta ao anterior.
+   */
+  function optimisticToggle() {
+    if (!state || state.mode !== 'timer' || state.clockMode) return;
+    const now = performance.now();
+    if (!confirmed) confirmed = { state, receivedAt };
+    const remaining = state.remainingMs - (state.running ? now - receivedAt : 0);
+    state = { ...state, running: !state.running, remainingMs: remaining, elapsedMs: Math.max(1, state.elapsedMs || 0) };
+    receivedAt = now;
+    render();
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(() => {
+      if (!confirmed) return;
+      ({ state, receivedAt } = confirmed);
+      confirmed = null;
+      render();
+    }, 3000);
   }
 
   // ---------- desenho ----------
@@ -262,6 +332,8 @@
     const c = normalizeCode($('code').value);
     if (!CODE_RE.test(c)) { $('join-error').hidden = false; $('join-error').textContent = 'O código tem 6 letras (sem I nem O).'; return; }
     code = c;
+    trusted = false;
+    waits = 0;
     $('join-error').hidden = true;
     connect();
   });
@@ -276,7 +348,7 @@
     }
     command({ cmd: 'service', serviceId: id });
   });
-  $('play').onclick = () => command({ cmd: 'toggle' });
+  $('play').onclick = () => { if (command({ cmd: 'toggle' })) optimisticToggle(); };
   $('next').onclick = () => command({ cmd: 'next' });
   $('prev').onclick = () => command({ cmd: 'prev' });
   $('reset').onclick = () => command({ cmd: 'reset' });
@@ -291,10 +363,10 @@
   });
   $('leave').onclick = () => { try { localStorage.removeItem(STORAGE_KEY); } catch { /* ignora */ } state = null; joinedOnce = false; showJoin(''); };
 
-  // ao voltar para a aba/tela do celular, reconecta na hora se a conexão caiu
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && code && !closedByUs && (!ws || ws.readyState > 1)) { retry = 0; connect(); }
-  });
+  // ao voltar para a aba/tela do celular (ou quando a rede volta), confere a conexão na hora
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+  window.addEventListener('online', wake);
+  window.addEventListener('pageshow', (e) => { if (e.persisted) wake(); });
 
   // ---------- início ----------
   code = readInitialCode();
